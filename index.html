@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mechanics Lens v0.1</title>
+  <title>Mechanics Lens v4</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -20,13 +20,11 @@
       --purple: #7c3aed;
       --shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
       --radius: 16px;
-      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --math: "Times New Roman", Times, "Liberation Serif", "Nimbus Roman", serif;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -39,11 +37,15 @@
       line-height: 1.5;
     }
 
-    sub,
-    sup {
-      line-height: 0;
-      font-size: 0.72em;
+    sub, sup { line-height: 0; font-size: 0.72em; }
+
+    .math, .num, .unit, .equation, .value, .range-top span, .mini-table td:last-child {
+      font-family: var(--math);
     }
+
+    .math { font-style: italic; }
+    .num, .unit, .roman { font-style: normal; }
+    .unit { white-space: nowrap; }
 
     .app {
       width: min(1500px, 100%);
@@ -68,7 +70,6 @@
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
       padding: 7px 12px;
       border-radius: 999px;
       background: var(--accent-soft);
@@ -80,7 +81,7 @@
 
     .top-controls {
       display: grid;
-      grid-template-columns: 1fr 1.5fr 1fr auto auto auto;
+      grid-template-columns: 1.2fr 1.4fr 1fr auto auto auto;
       gap: 12px;
       margin-bottom: 16px;
       align-items: stretch;
@@ -93,9 +94,7 @@
       box-shadow: var(--shadow);
     }
 
-    .control-card {
-      padding: 14px;
-    }
+    .control-card { padding: 14px; }
 
     label {
       font-weight: 700;
@@ -104,11 +103,7 @@
       margin-bottom: 6px;
     }
 
-    select,
-    button,
-    input[type="range"] {
-      font: inherit;
-    }
+    select, button, input[type="range"] { font: inherit; }
 
     select {
       width: 100%;
@@ -117,7 +112,6 @@
       border: 1px solid var(--border);
       background: white;
       color: var(--text);
-      outline: none;
     }
 
     button {
@@ -128,14 +122,10 @@
       color: white;
       font-weight: 800;
       cursor: pointer;
-      transition: 0.15s transform, 0.15s background, 0.15s opacity;
       min-height: 44px;
     }
 
-    button:hover {
-      transform: translateY(-1px);
-      background: #1d4ed8;
-    }
+    button:hover { background: #1d4ed8; }
 
     button.secondary {
       background: var(--panel-2);
@@ -143,9 +133,7 @@
       border: 1px solid var(--border);
     }
 
-    button.secondary:hover {
-      background: #e2e8f0;
-    }
+    button.secondary:hover { background: #e2e8f0; }
 
     .mode-toggle {
       display: flex;
@@ -154,46 +142,18 @@
       padding: 14px;
     }
 
-    .switch {
-      position: relative;
-      width: 56px;
-      height: 32px;
-      flex: 0 0 auto;
-    }
-
-    .switch input {
-      display: none;
-    }
-
+    .switch { position: relative; width: 56px; height: 32px; flex: 0 0 auto; }
+    .switch input { display: none; }
     .slider-switch {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background: #cbd5e1;
-      border-radius: 999px;
-      transition: 0.2s;
+      position: absolute; cursor: pointer; inset: 0;
+      background: #cbd5e1; border-radius: 999px;
     }
-
     .slider-switch::before {
-      content: "";
-      position: absolute;
-      height: 24px;
-      width: 24px;
-      left: 4px;
-      top: 4px;
-      background: white;
-      border-radius: 50%;
-      transition: 0.2s;
-      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.2);
+      content: ""; position: absolute; height: 24px; width: 24px;
+      left: 4px; top: 4px; background: white; border-radius: 50%;
     }
-
-    .switch input:checked + .slider-switch {
-      background: var(--accent);
-    }
-
-    .switch input:checked + .slider-switch::before {
-      transform: translateX(24px);
-    }
+    .switch input:checked + .slider-switch { background: var(--accent); }
+    .switch input:checked + .slider-switch::before { transform: translateX(24px); }
 
     .main-grid {
       display: grid;
@@ -201,296 +161,108 @@
       gap: 16px;
     }
 
-    .left-stack,
-    .right-stack {
-      display: grid;
-      gap: 16px;
-      align-content: start;
-    }
-
-    .canvas-card {
-      padding: 14px;
-    }
+    .left-stack, .right-stack { display: grid; gap: 16px; align-content: start; }
+    .canvas-card { padding: 14px; }
 
     .section-header {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      align-items: center;
-      margin-bottom: 10px;
+      display: flex; justify-content: space-between; gap: 12px;
+      align-items: center; margin-bottom: 10px;
     }
-
-    .section-header h2 {
-      font-size: 1.1rem;
-      margin: 0;
-    }
-
-    .hint {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
+    .section-header h2 { font-size: 1.1rem; margin: 0; }
+    .hint { color: var(--muted); font-size: 0.9rem; }
 
     canvas {
-      display: block;
-      width: 100%;
+      display: block; width: 100%;
       background: linear-gradient(#ffffff, #f8fafc);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      border: 1px solid var(--border); border-radius: 14px;
     }
+    #motionCanvas { height: 380px; }
+    #graphCanvas { height: 340px; }
 
-    #motionCanvas {
-      height: 360px;
-    }
-
-    #graphCanvas {
-      height: 360px;
-    }
-
-    .play-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-    }
+    .play-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 
     .values-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-top: 12px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px;
     }
-
     .value-box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px;
     }
+    .value-box .name { color: var(--muted); font-size: 0.78rem; font-weight: 700; }
+    .value-box .value { font-size: 1.15rem; font-weight: 700; margin-top: 3px; }
 
-    .value-box .name {
-      color: var(--muted);
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
+    .advanced { padding: 14px; display: none; }
+    .advanced.show { display: block; }
 
-    .value-box .value {
-      font-family: var(--mono);
-      font-size: 1.05rem;
-      font-weight: 800;
-      margin-top: 3px;
-    }
-
-    .advanced {
-      padding: 14px;
-      display: none;
-    }
-
-    .advanced.show {
-      display: block;
-    }
-
-    .slider-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-
+    .slider-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .range-control {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px;
     }
-
     .range-top {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      align-items: baseline;
-      margin-bottom: 6px;
+      display: flex; justify-content: space-between; gap: 8px;
+      align-items: baseline; margin-bottom: 6px;
     }
+    .range-top span { color: var(--accent); font-weight: 700; font-size: 1rem; white-space: nowrap; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
 
-    .range-top span {
-      color: var(--accent);
-      font-family: var(--mono);
-      font-weight: 800;
-      font-size: 0.9rem;
-      white-space: nowrap;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-    }
-
-    .horizontal-only.hide,
-    .vertical-only.hide {
-      display: none;
-    }
+    .hide { display: none !important; }
 
     .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 10px;
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 10px;
       border-bottom: 1px solid var(--border);
     }
-
     .tab {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 10px;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.85rem;
-      min-height: auto;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 999px; font-weight: 800; font-size: 0.85rem; min-height: auto;
     }
+    .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
 
-    .tab.active {
-      background: var(--accent);
-      color: white;
-      border-color: var(--accent);
-    }
-
-    .info-content {
-      padding: 14px;
-    }
-
-    .info-content h3 {
-      margin: 0 0 8px;
-      font-size: 1rem;
-    }
-
-    .info-content p {
-      margin: 8px 0;
-      color: #334155;
-    }
-
-    .info-content ul {
-      margin: 8px 0 0 20px;
-      padding: 0;
-    }
-
-    .info-content li {
-      margin: 6px 0;
-    }
+    .info-content { padding: 14px; }
+    .info-content h3 { margin: 0 0 8px; font-size: 1rem; }
+    .info-content p { margin: 8px 0; color: #334155; }
+    .info-content ul { margin: 8px 0 0 20px; padding: 0; }
+    .info-content li { margin: 6px 0; }
 
     .equation {
-      font-family: var(--mono);
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 10px 12px;
-      border-radius: 12px;
-      overflow-x: auto;
-      margin: 8px 0;
-      font-size: 0.92rem;
+      background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 12px;
+      overflow-x: auto; margin: 8px 0; font-size: 1.08rem; font-style: italic;
     }
+    .equation .roman, .equation .unit, .equation .num { font-style: normal; }
 
     .status-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 5px 9px;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.8rem;
-      background: #e2e8f0;
-      color: #334155;
+      display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px;
+      font-weight: 800; font-size: 0.8rem; background: #e2e8f0; color: #334155;
     }
+    .status-pill.green { background: #dcfce7; color: #166534; }
+    .status-pill.orange { background: #ffedd5; color: #9a3412; }
+    .status-pill.red { background: #fee2e2; color: #991b1b; }
 
-    .status-pill.green {
-      background: #dcfce7;
-      color: #166534;
-    }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; margin-top: 8px; }
+    .mini-table td { border-bottom: 1px solid var(--border); padding: 7px 4px; }
+    .mini-table td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
 
-    .status-pill.orange {
-      background: #ffedd5;
-      color: #9a3412;
-    }
-
-    .status-pill.red {
-      background: #fee2e2;
-      color: #991b1b;
-    }
-
-    .mini-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-      margin-top: 8px;
-    }
-
-    .mini-table td {
-      border-bottom: 1px solid var(--border);
-      padding: 7px 4px;
-    }
-
-    .mini-table td:last-child {
-      text-align: right;
-      font-family: var(--mono);
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    .footer-note {
-      margin-top: 16px;
-      padding: 14px;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .small {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
+    .bars { display: grid; gap: 8px; margin-top: 8px; }
+    .bar-row { display: grid; grid-template-columns: 150px 1fr 90px; gap: 8px; align-items: center; }
+    .bar-track { background: #e2e8f0; border-radius: 999px; height: 14px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0; }
+    .footer-note { margin-top: 16px; padding: 14px; color: var(--muted); font-size: 0.9rem; }
+    .small { font-size: 0.85rem; color: var(--muted); }
+    .tool-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
     @media (max-width: 1150px) {
-      .top-controls {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .values-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
+      .top-controls, .main-grid { grid-template-columns: 1fr 1fr; }
+      .main-grid { grid-template-columns: 1fr; }
+      .values-grid { grid-template-columns: repeat(2, 1fr); }
     }
-
     @media (max-width: 650px) {
-      .app {
-        padding: 12px;
-      }
-
-      header {
-        flex-direction: column;
-      }
-
-      .top-controls {
-        grid-template-columns: 1fr;
-      }
-
-      .slider-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .values-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      #motionCanvas,
-      #graphCanvas {
-        height: 330px;
-      }
-
-      button {
-        width: 100%;
-      }
-
-      .play-row button {
-        flex: 1 1 130px;
-      }
+      .app { padding: 12px; }
+      header, .top-controls, .slider-grid { grid-template-columns: 1fr; flex-direction: column; }
+      .values-grid { grid-template-columns: 1fr 1fr; }
+      #motionCanvas, #graphCanvas { height: 320px; }
+      button { width: 100%; }
+      .play-row button, .tool-row button { flex: 1 1 130px; }
+      .bar-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -498,17 +270,24 @@
   <div class="app">
     <header>
       <div class="title-block">
-        <h1>Mechanics Lens v0.1</h1>
+        <h1>Mechanics Lens v4</h1>
       </div>
-      <div class="badge">Horizontal + Vertical</div>
+      <div class="badge" id="labBadge">Horizontal + Vertical</div>
     </header>
 
     <section class="top-controls">
       <div class="panel control-card">
-        <label for="motionTypeSelect">Motion Type｜運動類型</label>
-        <select id="motionTypeSelect">
+        <label for="labSelect">Lab｜實驗</label>
+        <select id="labSelect">
           <option value="horizontal">Horizontal Motion｜水平運動</option>
           <option value="vertical">Vertical Motion｜垂直運動</option>
+          <option value="twobox">Two Boxes｜兩盒互推</option>
+          <option value="connected">Connected Objects｜連接體</option>
+          <option value="atwood">Atwood Pulley｜阿特伍德滑輪</option>
+          <option value="stacked">Stacked Blocks｜疊放物體</option>
+          <option value="incline">Inclined Plane｜斜面</option>
+          <option value="air">Air Resistance｜空氣阻力</option>
+          <option value="collision">Collision｜碰撞</option>
         </select>
       </div>
 
@@ -519,13 +298,7 @@
 
       <div class="panel control-card">
         <label for="graphSelect">Graph｜圖像</label>
-        <select id="graphSelect">
-          <option value="s-t">s-t｜位移-時間</option>
-          <option value="v-t">v-t｜速度-時間</option>
-          <option value="a-t">a-t｜加速度-時間</option>
-          <option value="v2-s">v<sup>2</sup>-s｜速度平方-位移</option>
-          <option value="s-t2">s-t<sup>2</sup>｜位移-時間平方</option>
-        </select>
+        <select id="graphSelect"></select>
       </div>
 
       <div class="panel mode-toggle">
@@ -556,23 +329,32 @@
             <button id="slowBtn" class="secondary">Slow Demo｜慢速示範</button>
             <button id="normalBtn" class="secondary">Normal Speed｜正常速度</button>
           </div>
+          <div class="tool-row" id="inclineTools">
+            <button id="rotateAxesBtn" class="secondary" type="button">Rotate axes｜轉動坐標軸</button>
+            <button id="wrongResolveBtn" class="secondary" type="button">Show wrong resolving｜顯示錯誤分解</button>
+          </div>
+          <div class="tool-row" id="systemTools">
+            <button class="secondary analyse-btn" data-view="system" type="button">Whole system｜整體</button>
+            <button class="secondary analyse-btn" data-view="m1" type="button">Object 1｜物體 1</button>
+            <button class="secondary analyse-btn" data-view="m2" type="button">Object 2｜物體 2</button>
+          </div>
 
           <div class="values-grid">
             <div class="value-box">
-              <div class="name">time 時間</div>
-              <div class="value" id="timeValue">0.00 s</div>
+              <div class="name">time 時間 <span class="math">t</span></div>
+              <div class="value" id="timeValue"></div>
             </div>
             <div class="value-box">
-              <div class="name">displacement 位移</div>
-              <div class="value" id="sValue">0.00 m</div>
+              <div class="name" id="sName">displacement 位移 <span class="math">s</span></div>
+              <div class="value" id="sValue"></div>
             </div>
             <div class="value-box">
-              <div class="name">velocity 速度</div>
-              <div class="value" id="vValue">0.00 m/s</div>
+              <div class="name">velocity 速度 <span class="math">v</span></div>
+              <div class="value" id="vValue"></div>
             </div>
             <div class="value-box">
-              <div class="name">acceleration 加速度</div>
-              <div class="value" id="aValue">0.00 m/s²</div>
+              <div class="name">acceleration 加速度 <span class="math">a</span></div>
+              <div class="value" id="aValue"></div>
             </div>
           </div>
         </div>
@@ -582,72 +364,15 @@
             <h2>Advanced Controls｜進階控制</h2>
             <span class="hint">SI units｜國際單位</span>
           </div>
+          <div class="slider-grid" id="sliderGrid"></div>
+        </div>
 
-          <div class="slider-grid">
-            <div class="range-control">
-              <div class="range-top">
-                <label for="massSlider">mass 質量 m</label>
-                <span id="massLabel">2.0 kg</span>
-              </div>
-              <input id="massSlider" type="range" min="0.5" max="10" value="2" step="0.1" />
-            </div>
-
-            <div class="range-control horizontal-only">
-              <div class="range-top">
-                <label for="forceSlider">applied force 推力 F</label>
-                <span id="forceLabel">4.0 N</span>
-              </div>
-              <input id="forceSlider" type="range" min="0" max="30" value="4" step="0.1" />
-            </div>
-
-            <div class="range-control horizontal-only">
-              <div class="range-top">
-                <label for="muSSlider">static friction coefficient 靜摩擦系數 μ<sub>s</sub></label>
-                <span id="muSLabel">0.00</span>
-              </div>
-              <input id="muSSlider" type="range" min="0" max="1" value="0" step="0.01" />
-            </div>
-
-            <div class="range-control horizontal-only">
-              <div class="range-top">
-                <label for="muKSlider">kinetic friction coefficient 動摩擦系數 μ<sub>k</sub></label>
-                <span id="muKLabel">0.00</span>
-              </div>
-              <input id="muKSlider" type="range" min="0" max="1" value="0" step="0.01" />
-            </div>
-
-            <div class="range-control">
-              <div class="range-top">
-                <label for="uSlider">initial velocity 初速度 u</label>
-                <span id="uLabel">0.0 m/s</span>
-              </div>
-              <input id="uSlider" type="range" min="-20" max="20" value="0" step="0.1" />
-            </div>
-
-            <div class="range-control vertical-only hide">
-              <div class="range-top">
-                <label for="heightSlider">initial height 初始高度 h</label>
-                <span id="heightLabel">40.0 m</span>
-              </div>
-              <input id="heightSlider" type="range" min="5" max="100" value="40" step="1" />
-            </div>
-
-            <div class="range-control vertical-only hide">
-              <div class="range-top">
-                <label for="gravitySlider">gravitational acceleration 重力加速度 g</label>
-                <span id="gravityLabel">9.8 m/s²</span>
-              </div>
-              <input id="gravitySlider" type="range" min="1" max="20" value="9.8" step="0.1" />
-            </div>
-
-            <div class="range-control">
-              <div class="range-top">
-                <label for="durationSlider">duration 模擬時間</label>
-                <span id="durationLabel">8.0 s</span>
-              </div>
-              <input id="durationSlider" type="range" min="1" max="15" value="8" step="0.5" />
-            </div>
+        <div class="panel canvas-card" id="energyPanel">
+          <div class="section-header">
+            <h2>Energy bars｜能量棒</h2>
+            <span class="hint" id="energyHint">Mechanical energy and work｜機械能與作功</span>
           </div>
+          <div class="bars" id="energyBars"></div>
         </div>
 
         <div class="panel canvas-card">
@@ -665,408 +390,312 @@
             <button class="tab active" data-tab="concept">Concept｜概念</button>
             <button class="tab" data-tab="equations">Equations｜公式</button>
             <button class="tab" data-tab="verify">Verify｜驗證</button>
+            <button class="tab" data-tab="compare">Compare｜比較</button>
           </div>
 
           <div class="info-content" id="conceptTab">
             <h3 id="activityTitle"></h3>
             <p id="activityDescription"></p>
-
             <h3>Predict｜預測</h3>
             <ul id="predictList"></ul>
-
             <h3>Observe｜觀察</h3>
             <ul id="observeList"></ul>
           </div>
 
           <div class="info-content" id="equationsTab" style="display:none;">
-            <div id="horizontalEquations">
-              <h3>Horizontal force model｜水平力學模型</h3>
-              <div class="equation">R = mg</div>
-              <div class="equation">f<sub>s,max</sub> = μ<sub>s</sub>R = μ<sub>s</sub>mg</div>
-              <div class="equation">f<sub>k</sub> = μ<sub>k</sub>R = μ<sub>k</sub>mg</div>
-              <div class="equation">F<sub>net</sub> = F - friction</div>
-              <div class="equation">a = F<sub>net</sub> / m</div>
-            </div>
-
-            <div id="verticalEquations" style="display:none;">
-              <h3>Vertical free fall model｜垂直自由落體模型</h3>
-              <div class="equation">Choose upward as positive｜取向上為正方向</div>
-              <div class="equation">a = -g</div>
-              <div class="equation">v = u - gt</div>
-              <div class="equation">y = h + ut - 1/2 gt<sup>2</sup></div>
-              <div class="equation">v<sup>2</sup> = u<sup>2</sup> + 2aΔy</div>
-            </div>
-
+            <div id="equationBlock"></div>
             <h3>Uniform acceleration equations｜等加速度公式</h3>
-            <div class="equation">v = u + at</div>
-            <div class="equation">s = ut + 1/2 at<sup>2</sup></div>
-            <div class="equation">v<sup>2</sup> = u<sup>2</sup> + 2as</div>
-            <div class="equation">s = (u + v)t / 2</div>
+            <div class="equation"><span class="math">v</span> = <span class="math">u</span> + <span class="math">at</span></div>
+            <div class="equation"><span class="math">s</span> = <span class="math">ut</span> + <span class="num">1</span>/<span class="num">2</span> <span class="math">at</span><sup>2</sup></div>
+            <div class="equation"><span class="math">v</span><sup>2</sup> = <span class="math">u</span><sup>2</sup> + <span class="num">2</span><span class="math">as</span></div>
+            <div class="equation"><span class="math">s</span> = (<span class="math">u</span> + <span class="math">v</span>)<span class="math">t</span> / <span class="num">2</span></div>
+            <p class="small" id="suvatNote">Use these only when acceleration is constant. 只在加速度恆定時使用。</p>
           </div>
 
           <div class="info-content" id="verifyTab" style="display:none;">
             <h3>Live calculation｜即時計算</h3>
-            <table class="mini-table">
-              <tr class="horizontal-row">
-                <td>Weight mg</td>
-                <td id="weightCalc">19.60 N</td>
-              </tr>
-              <tr class="horizontal-row">
-                <td>Normal reaction R</td>
-                <td id="normalCalc">19.60 N</td>
-              </tr>
-              <tr class="horizontal-row">
-                <td>Max static friction f<sub>s,max</sub></td>
-                <td id="staticCalc">0.00 N</td>
-              </tr>
-              <tr class="horizontal-row">
-                <td>Kinetic friction f<sub>k</sub></td>
-                <td id="kineticCalc">0.00 N</td>
-              </tr>
-              <tr class="horizontal-row">
-                <td>Actual friction f</td>
-                <td id="actualFrictionCalc">0.00 N</td>
-              </tr>
-              <tr class="horizontal-row">
-                <td>Resultant force F<sub>net</sub></td>
-                <td id="netForceCalc">0.00 N</td>
-              </tr>
-              <tr class="vertical-row" style="display:none;">
-                <td>Height above ground y</td>
-                <td id="heightCalc">40.00 m</td>
-              </tr>
-              <tr class="vertical-row" style="display:none;">
-                <td>Displacement Δy</td>
-                <td id="dyCalc">0.00 m</td>
-              </tr>
-              <tr class="vertical-row" style="display:none;">
-                <td>Gravity g</td>
-                <td id="gCalc">9.80 m/s²</td>
-              </tr>
-              <tr>
-                <td>Acceleration a</td>
-                <td id="accelCalc">0.00 m/s²</td>
-              </tr>
-            </table>
-
+            <table class="mini-table" id="verifyTable"></table>
             <h3>Graph meaning｜圖像意義</h3>
             <p id="graphMeaning"></p>
+          </div>
+
+          <div class="info-content" id="compareTab" style="display:none;">
+            <h3>Force, energy and momentum｜力、能量與動量</h3>
+            <table class="mini-table">
+              <tr><td>Force｜力</td><td>acceleration, tension, contact force</td></tr>
+              <tr><td>Energy｜能量</td><td>speed, height, work</td></tr>
+              <tr><td>Momentum｜動量</td><td>collisions and impulse</td></tr>
+            </table>
+            <div id="compareDetail"></div>
           </div>
         </div>
 
         <div class="panel info-content">
           <h3 id="lensTitle">Force Lens｜力的角度</h3>
-          <p id="lensText">
-            Look at the resultant force first. 先睇合力。
-          </p>
-          <div class="equation" id="forceSummary">F<sub>net</sub> = 0.00 N, a = 0.00 m/s²</div>
-          <p id="lensExtra">
-            Static friction can adjust to balance the applied force until its maximum value.
-            靜摩擦力可以自動調整去平衡推力，直至達到最大值。
-          </p>
+          <p id="lensText"></p>
+          <div class="equation" id="forceSummary"></div>
+          <p id="lensExtra"></p>
         </div>
 
         <div class="panel info-content">
           <h3>Model limitations｜模型限制</h3>
-          <ul id="limitationsList">
-            <li>Air resistance is ignored. 暫不考慮空氣阻力。</li>
-            <li>The applied force is horizontal and to the right. 推力水平向右。</li>
-            <li>Once moving, kinetic friction is treated as constant. 移動後動摩擦力視為恆定。</li>
-          </ul>
+          <ul id="limitationsList"></ul>
         </div>
       </section>
     </main>
 
     <div class="panel footer-note">
-      Mechanics Lens v0.1 — classroom mechanics visualizer.
+      Mechanics Lens v4 — classroom mechanics visualizer. Open this file locally. 可在本機直接開啟。
     </div>
   </div>
 
   <script>
-    const baseG = 9.8;
+    const G_DEFAULT = 9.8;
+    const REST_EPS = 1e-4;
+    const SETTLE_SPEED = 0.12;
+
+    const SLIDERS = {
+      m: { label: 'mass 質量 <span class="math">m</span>', min: 0.5, max: 10, step: 0.1, unit: "kg" },
+      m1: { label: 'mass 1 質量 <span class="math">m</span><sub class="roman">1</sub>', min: 0.5, max: 10, step: 0.1, unit: "kg" },
+      m2: { label: 'mass 2 質量 <span class="math">m</span><sub class="roman">2</sub>', min: 0.5, max: 10, step: 0.1, unit: "kg" },
+      F: { label: 'applied force 作用力 <span class="math">F</span>', min: -30, max: 30, step: 0.1, unit: "N" },
+      muS: { label: 'static friction 靜摩擦 <span class="math">μ</span><sub class="roman">s</sub>', min: 0, max: 1.2, step: 0.01, unit: "" },
+      muK: { label: 'kinetic friction 動摩擦 <span class="math">μ</span><sub class="roman">k</sub>', min: 0, max: 1.2, step: 0.01, unit: "" },
+      muS1: { label: '<span class="math">μ</span><sub class="roman">s1</sub>', min: 0, max: 1, step: 0.01, unit: "" },
+      muK1: { label: '<span class="math">μ</span><sub class="roman">k1</sub>', min: 0, max: 1, step: 0.01, unit: "" },
+      muS2: { label: '<span class="math">μ</span><sub class="roman">s2</sub>', min: 0, max: 1, step: 0.01, unit: "" },
+      muK2: { label: '<span class="math">μ</span><sub class="roman">k2</sub>', min: 0, max: 1, step: 0.01, unit: "" },
+      u: { label: 'initial velocity 初速度 <span class="math">u</span>', min: -20, max: 20, step: 0.1, unit: "m s<sup>−1</sup>" },
+      u2: { label: 'initial velocity 2 初速度 <span class="math">u</span><sub class="roman">2</sub>', min: -12, max: 12, step: 0.1, unit: "m s<sup>−1</sup>" },
+      h: { label: 'initial height 初始高度 <span class="math">h</span>', min: 5, max: 80, step: 1, unit: "m" },
+      g: { label: 'gravity 重力加速度 <span class="math">g</span>', min: 1, max: 20, step: 0.1, unit: "m s<sup>−2</sup>" },
+      e: { label: 'coefficient of restitution 恢復系數 <span class="math">e</span>', min: 0, max: 1, step: 0.01, unit: "" },
+      theta: { label: 'angle 斜角 <span class="math">θ</span>', min: 0, max: 60, step: 1, unit: "°" },
+      kDrag: { label: 'drag constant 阻力常數 <span class="math">k</span>', min: 0, max: 4, step: 0.05, unit: "N s m<sup>−1</sup>" },
+      duration: { label: "duration 模擬時間", min: 1, max: 20, step: 0.5, unit: "s" }
+    };
+
+    const LAB_SLIDERS = {
+      horizontal: ["m", "F", "muS", "muK", "u", "g", "duration"],
+      vertical: ["m", "u", "h", "g", "e", "duration"],
+      twobox: ["m1", "m2", "F", "muS1", "muK1", "muS2", "muK2", "u", "g", "duration"],
+      connected: ["m1", "m2", "F", "muS1", "muK1", "muS2", "muK2", "u", "g", "duration"],
+      atwood: ["m1", "m2", "g", "duration"],
+      stacked: ["m1", "m2", "F", "muS", "muK", "u", "g", "duration"],
+      incline: ["m", "F", "muS", "muK", "u", "theta", "g", "duration"],
+      air: ["m", "F", "u", "h", "g", "kDrag", "duration"],
+      collision: ["m1", "m2", "u", "u2", "e", "duration"]
+    };
+
+    const GRAPH_SETS = {
+      motion: [
+        ["s-t", "s-t｜位移-時間"],
+        ["v-t", "v-t｜速度-時間"],
+        ["a-t", "a-t｜加速度-時間"],
+        ["v2-s", "v²-distance｜速度平方-距離"],
+        ["s-t2", "s-t²｜位移-時間平方"],
+        ["E-t", "E-t｜能量-時間"]
+      ],
+      collision: [
+        ["s-t", "x-t｜位置-時間"],
+        ["v-t", "v-t｜速度-時間"],
+        ["p-t", "p-t｜動量-時間"],
+        ["F-t", "F-t｜碰撞力-時間"],
+        ["E-t", "Ek-t｜動能-時間"]
+      ]
+    };
+
+    function P(label, title, description, values, predict, observe) {
+      return { label, title, description, values, predict, observe };
+    }
 
     const presets = {
       horizontal: {
-        constantVelocity: {
-          label: "1. No force, no friction｜無力無摩擦：等速",
-          title: "Activity 1：No force, no friction｜無力無摩擦：等速",
-          description:
-            "No resultant force means no acceleration. 合力為零即加速度為零，車保持初速度。",
-          m: 2.0,
-          F: 0.0,
-          muS: 0.0,
-          muK: 0.0,
-          u: 2.0,
-          h: 0,
-          g: 9.8,
-          duration: 8.0,
-          predict: [
-            "Acceleration should be zero. 加速度應該係零。",
-            "The s-t graph should be a straight line. 位移-時間圖應該係直線。",
-            "The v-t graph should be horizontal. 速度-時間圖應該係水平線。"
-          ],
-          observe: [
-            "The trail dots are equally spaced. 軌跡點距離相等。",
-            "Velocity arrow length stays constant. 速度箭咀長度保持不變。",
-            "There is no friction arrow and no applied force arrow. 無摩擦力箭咀，亦無推力箭咀。"
-          ]
-        },
-        constantAcceleration: {
-          label: "2. Constant force, no friction｜有力無摩擦：等加速",
-          title: "Activity 2：Constant force, no friction｜有力無摩擦：等加速",
-          description:
-            "A constant resultant force produces constant acceleration. 恆定合力產生恆定加速度。",
-          m: 2.0,
-          F: 4.0,
-          muS: 0.0,
-          muK: 0.0,
-          u: 0.0,
-          h: 0,
-          g: 9.8,
-          duration: 8.0,
-          predict: [
-            "Acceleration should be constant and positive. 加速度應該為正且恆定。",
-            "The v-t graph should be a straight line with positive gradient. 速度-時間圖應該係正斜率直線。",
-            "The s-t graph should curve upwards. 位移-時間圖應該向上彎曲。"
-          ],
-          observe: [
-            "The cart speeds up. 車越行越快。",
-            "Trail dots get further apart. 軌跡點距離越來越大。",
-            "The v²-s graph is a straight line when acceleration is constant. 等加速度時，速度平方-位移圖係直線。"
-          ]
-        },
-        staticStuck: {
-          label: "3. Force smaller than static friction｜推力不足：唔郁",
-          title: "Activity 3：Force smaller than static friction｜推力不足：唔郁",
-          description:
-            "The applied force is balanced by static friction, so the cart remains at rest. 推力被靜摩擦力平衡，所以車保持靜止。",
-          m: 2.0,
-          F: 3.0,
-          muS: 0.25,
-          muK: 0.20,
-          u: 0.0,
-          h: 0,
-          g: 9.8,
-          duration: 8.0,
-          predict: [
-            "Will the cart move if a force is applied? 有推力，物件一定會郁嗎？",
-            "Compare F with maximum static friction. 比較推力同最大靜摩擦力。",
-            "What is the resultant force? 合力係幾多？"
-          ],
-          observe: [
-            "Applied force and static friction are equal and opposite. 推力同靜摩擦力大小相等、方向相反。",
-            "Resultant force is zero. 合力為零。",
-            "Having a force does not always mean motion. 有力唔代表一定有運動。"
-          ]
-        },
-        overcomeFriction: {
-          label: "4. Force overcomes static friction｜推力夠大：開始郁",
-          title: "Activity 4：Force overcomes static friction｜推力夠大：開始郁",
-          description:
-            "The applied force exceeds maximum static friction. Once moving, kinetic friction acts backward. 推力大過最大靜摩擦力，開始移動後受動摩擦力向後。",
-          m: 2.0,
-          F: 8.0,
-          muS: 0.25,
-          muK: 0.20,
-          u: 0.0,
-          h: 0,
-          g: 9.8,
-          duration: 8.0,
-          predict: [
-            "First compare F with fₛ,max. 先比較推力同最大靜摩擦力。",
-            "After it moves, use kinetic friction. 移動後用動摩擦力。",
-            "Is acceleration smaller than the no-friction case? 加速度會否比無摩擦時細？"
-          ],
-          observe: [
-            "The cart accelerates, but friction reduces the resultant force. 車會加速，但摩擦力令合力變細。",
-            "The friction arrow points opposite the motion. 摩擦力箭咀方向與運動方向相反。",
-            "The v-t graph is still straight if the resultant force is constant. 若合力恆定，速度-時間圖仍是直線。"
-          ]
-        },
-        largerMass: {
-          label: "5. Same force, larger mass｜同一推力，較大質量",
-          title: "Activity 5：Same force, larger mass｜同一推力，較大質量",
-          description:
-            "With the same applied force, a larger mass tends to have smaller acceleration. 同一推力下，較大質量通常有較小加速度。",
-          m: 5.0,
-          F: 8.0,
-          muS: 0.10,
-          muK: 0.05,
-          u: 0.0,
-          h: 0,
-          g: 9.8,
-          duration: 8.0,
-          predict: [
-            "How does increasing mass affect acceleration? 質量增加會點影響加速度？",
-            "How does mass affect friction on a horizontal surface? 質量會點影響摩擦力？",
-            "Notice that fₖ = μₖmg. 留意動摩擦力等於 μₖmg。"
-          ],
-          observe: [
-            "Larger mass means more inertia. 質量較大，慣性較大。",
-            "Normal reaction is larger, so friction is also larger if μ is fixed. 正常反作用力較大，所以摩擦力亦較大。",
-            "Acceleration depends on both net force and mass. 加速度同時取決於合力同質量。"
-          ]
-        }
+        constantVelocity: P("1. No force, no friction｜無力無摩擦：等速", "Activity 1：No force, no friction｜無力無摩擦：等速",
+          "No resultant force means no acceleration. 合力為零即加速度為零。",
+          { m: 2, F: 0, muS: 0, muK: 0, u: 2, g: 9.8, duration: 8 },
+          ["Acceleration should be zero. 加速度應該係零。", "The v-t graph should be horizontal. 速度-時間圖應該係水平線。"],
+          ["Velocity stays constant. 速度保持不變。", "A force is not needed to keep moving. 保持運動並不需要力。"]),
+        constantAcceleration: P("2. Constant force, no friction｜有力無摩擦：等加速", "Activity 2：Constant force, no friction｜有力無摩擦：等加速",
+          "A constant resultant force produces constant acceleration. 恆定合力產生恆定加速度。",
+          { m: 2, F: 4, muS: 0, muK: 0, u: 0, g: 9.8, duration: 8 },
+          ["a = F/m. 加速度等於 F/m。", "The v²-distance graph should be straight. 速度平方-距離圖應該係直線。"],
+          ["The cart speeds up. 車越行越快。", "Trail dots get further apart. 軌跡點距離越來越大。"]),
+        staticStuck: P("3. Force smaller than static friction｜推力不足：唔郁", "Activity 3：Force smaller than static friction｜推力不足：唔郁",
+          "Static friction balances the applied force, so the cart stays at rest. 靜摩擦力平衡推力，車保持靜止。",
+          { m: 2, F: 3, muS: 0.25, muK: 0.2, u: 0, g: 9.8, duration: 8 },
+          ["Compare F with maximum static friction. 比較推力同最大靜摩擦力。", "What is the resultant force? 合力係幾多？"],
+          ["The cart does not move. 車唔郁。", "Static friction is not always equal to μs R. 靜摩擦力唔一定等於 μs R。"]),
+        overcomeFriction: P("4. Force overcomes static friction｜推力夠大：開始郁", "Activity 4：Force overcomes static friction｜推力夠大：開始郁",
+          "Once moving, kinetic friction acts backward. 開始移動後，動摩擦力向後。",
+          { m: 2, F: 8, muS: 0.25, muK: 0.2, u: 0, g: 9.8, duration: 8 },
+          ["After it moves, use kinetic friction. 移動後用動摩擦力。"],
+          ["Acceleration is smaller than the no-friction case. 加速度比無摩擦時細。"]),
+        reverseMotion: P("5. Slow down and reverse｜減速並反向", "Activity 5：Slow down and reverse｜減速並反向",
+          "A force opposite to the velocity can stop the cart and reverse it. 與速度相反的力可以令車停下並反向。",
+          { m: 2, F: -6, muS: 0, muK: 0, u: 3, g: 9.8, duration: 6 },
+          ["When does velocity become zero? 速度幾時變零？", "Does the cart reverse? 車會唔會反向？"],
+          ["Velocity changes sign. 速度改變符號。", "Acceleration stays negative. 加速度保持負值。"]),
+        frictionStop: P("6. Friction brings the cart to rest｜摩擦令車停下", "Activity 6：Friction brings the cart to rest｜摩擦令車停下",
+          "Kinetic friction slows the cart. After it stops, static friction can hold it. 動摩擦力令車減速；停下後靜摩擦力可以令佢保持靜止。",
+          { m: 2, F: 0, muS: 0.3, muK: 0.2, u: 3, g: 9.8, duration: 6 },
+          ["Will friction reverse the cart? 摩擦會唔會令車反向？"],
+          ["The cart stops and stays at rest. 車停下並保持靜止。", "Static friction returns after stopping. 停下後靜摩擦力重新作用。"])
       },
-
       vertical: {
-        freeFallRest: {
-          label: "1. Free fall from rest｜由靜止自由落體",
-          title: "Vertical Activity 1：Free fall from rest｜由靜止自由落體",
-          description:
-            "An object is released from rest. Ignoring air resistance, its acceleration is constant downward. 物件由靜止釋放；忽略空氣阻力，加速度恆定向下。",
-          m: 1.0,
-          F: 0.0,
-          muS: 0.0,
-          muK: 0.0,
-          u: 0.0,
-          h: 40.0,
-          g: 9.8,
-          duration: 4.0,
-          predict: [
-            "If upward is positive, what is the acceleration? 若取向上為正，加速度係幾多？",
-            "Will velocity become more negative? 速度會否越來越負？",
-            "What shape is the displacement-time graph? 位移-時間圖係咩形狀？"
-          ],
-          observe: [
-            "The object falls faster and faster. 物件越跌越快。",
-            "Acceleration stays constant downward. 加速度保持向下。",
-            "The v-t graph is a straight line with negative gradient. 速度-時間圖係負斜率直線。"
-          ]
-        },
-        throwUp: {
-          label: "2. Throw upward｜垂直上拋",
-          title: "Vertical Activity 2：Throw upward｜垂直上拋",
-          description:
-            "An object is thrown upward. Gravity acts downward throughout the motion. 物件向上拋出，整個過程重力都向下。",
-          m: 1.0,
-          F: 0.0,
-          muS: 0.0,
-          muK: 0.0,
-          u: 15.0,
-          h: 5.0,
-          g: 9.8,
-          duration: 4.0,
-          predict: [
-            "At the highest point, what is the velocity? 最高點時速度係幾多？",
-            "At the highest point, is acceleration zero? 最高點時加速度係咪零？",
-            "Why does the object come back down? 點解物件會跌返落嚟？"
-          ],
-          observe: [
-            "Velocity decreases to zero at the top. 速度喺最高點減至零。",
-            "Acceleration is still downward at the top. 最高點時加速度仍然向下。",
-            "The motion changes direction, but acceleration does not. 運動方向改變，但加速度無改變。"
-          ]
-        },
-        throwDown: {
-          label: "3. Throw downward｜垂直下拋",
-          title: "Vertical Activity 3：Throw downward｜垂直下拋",
-          description:
-            "An object is thrown downward. Its speed increases due to gravity. 物件向下拋出，因重力而速度增加。",
-          m: 1.0,
-          F: 0.0,
-          muS: 0.0,
-          muK: 0.0,
-          u: -8.0,
-          h: 60.0,
-          g: 9.8,
-          duration: 4.0,
-          predict: [
-            "If upward is positive, what is the sign of initial velocity? 若向上為正，初速度符號係咩？",
-            "What is the sign of acceleration? 加速度符號係咩？",
-            "Does the speed increase or decrease? 速率增加定減少？"
-          ],
-          observe: [
-            "Velocity is negative and becomes more negative. 速度為負，並變得更負。",
-            "The object reaches the ground faster than free fall from rest. 比由靜止釋放更快落地。",
-            "The acceleration is still -g. 加速度仍然係 -g。"
-          ]
-        }
+        freeFallRest: P("1. Free fall with bounce｜自由落體加反彈", "Vertical 1：Free fall with bounce｜自由落體加反彈",
+          "Released from rest. Upward is positive. The ball bounces with coefficient e. 由靜止釋放。向上為正。球以恢復系數 e 反彈。",
+          { m: 1, u: 0, h: 20, g: 9.8, e: 0.7, duration: 8 },
+          ["What is a before the bounce? 反彈前 a 係幾多？", "Rebound speed = e × impact speed. 反彈速率等於 e 乘落地速率。"],
+          ["Velocity jumps at each bounce. 每次反彈速度突然改變。", "Each bounce is lower if e < 1. 若 e < 1，每次反彈較低。"]),
+        throwUp: P("2. Throw upward with bounce｜垂直上拋加反彈", "Vertical 2：Throw upward｜垂直上拋",
+          "Thrown upward. Gravity stays downward, including at the highest point. 向上拋出。最高點時重力仍然向下。",
+          { m: 1, u: 12, h: 8, g: 9.8, e: 0.7, duration: 8 },
+          ["At the highest point, is acceleration zero? 最高點加速度係咪零？"],
+          ["Velocity is zero at the top, acceleration is not. 最高點速度為零，加速度不為零。"]),
+        throwDown: P("3. Throw downward with bounce｜垂直下拋加反彈", "Vertical 3：Throw downward｜垂直下拋",
+          "Thrown downward, then bounces. 向下拋出，然後反彈。",
+          { m: 1, u: -6, h: 25, g: 9.8, e: 0.7, duration: 8 },
+          ["After the bounce, what is the sign of v? 反彈後 v 的符號係咩？"],
+          ["Velocity becomes positive after the bounce. 反彈後速度變正。"])
+      },
+      twobox: {
+        smooth: P("1. Two boxes, no friction｜兩盒無摩擦", "Two boxes pushing｜兩盒互推",
+          "F pushes m1, and m1 pushes m2. They move together. F 推 m1，m1 再推 m2，兩者一起運動。",
+          { m1: 2, m2: 3, F: 10, muS1: 0, muK1: 0, muS2: 0, muK2: 0, u: 0, g: 9.8, duration: 6 },
+          ["Find a from the whole system. 用整體求 a。", "Contact force on m2 is m2 a. 作用在 m2 的接觸力係 m2 a。"],
+          ["Both boxes have the same acceleration. 兩盒加速度相同。", "Contact force is internal for the whole system. 對整體而言接觸力係內力。"]),
+        friction: P("2. Two boxes with friction｜兩盒有摩擦", "Two boxes with friction｜兩盒有摩擦",
+          "Kinetic friction acts on each box. 每盒都受動摩擦力。",
+          { m1: 2, m2: 3, F: 20, muS1: 0.2, muK1: 0.15, muS2: 0.2, muK2: 0.1, u: 0, g: 9.8, duration: 6 },
+          ["Use F − fk1 − fk2 = (m1+m2)a. 用整體方程求 a。"],
+          ["Isolate m2 to find the contact force. 隔離 m2 求接觸力。"])
+      },
+      connected: {
+        smooth: P("1. Connected, no friction｜連接體無摩擦", "Connected objects｜連接體",
+          "F pulls m1, and a string pulls m2. F 拉 m1，繩再拉 m2。",
+          { m1: 2, m2: 3, F: 10, muS1: 0, muK1: 0, muS2: 0, muK2: 0, u: 0, g: 9.8, duration: 6 },
+          ["a = F/(m1+m2). ", "T = m2 a when there is no friction. 無摩擦時 T = m2 a。"],
+          ["Tension is not equal to F. 張力不等於 F。"]),
+        friction: P("2. Connected with friction｜連接體有摩擦", "Connected with friction｜連接體有摩擦",
+          "For m2, T − fk2 = m2 a. 對 m2，T − fk2 = m2 a。",
+          { m1: 2, m2: 3, F: 18, muS1: 0.15, muK1: 0.1, muS2: 0.25, muK2: 0.2, u: 0, g: 9.8, duration: 6 },
+          ["Friction on m2 increases the tension. m2 的摩擦會令張力增大。"],
+          ["The string stays taut while T > 0. 當 T > 0，繩保持拉緊。"])
+      },
+      atwood: {
+        unequal: P("1. Unequal masses｜質量不相等", "Atwood machine｜阿特伍德機",
+          "m1 is on the left. If m1 > m2, m1 descends. m1 在左邊。若 m1 > m2，m1 下降。",
+          { m1: 3, m2: 2, g: 9.8, duration: 4 },
+          ["a = (m1 − m2)g / (m1 + m2)."],
+          ["Tension is less than the heavier weight. 張力小於較重物體的重量。"]),
+        equal: P("2. Equal masses｜質量相等", "Equal masses｜質量相等",
+          "If m1 = m2 and they start at rest, a = 0 and T = mg. 若質量相等且由靜止開始，a = 0，T = mg。",
+          { m1: 2, m2: 2, g: 9.8, duration: 4 },
+          ["Is tension equal to one weight? 張力係咪等於一個重量？"],
+          ["The system stays at rest. 系統保持靜止。"])
+      },
+      stacked: {
+        noslip: P("1. No slip｜無相對滑動", "Stacked blocks, no slip｜疊放物體：無滑動",
+          "F pulls the bottom block. The table is smooth. Friction accelerates the top block. F 拉下面的木塊。桌面光滑。摩擦力令上面的木塊加速。",
+          { m1: 1, m2: 3, F: 8, muS: 0.4, muK: 0.3, u: 0, g: 9.8, duration: 5 },
+          ["No-slip condition: F ≤ μs (m1+m2) g. 無滑動條件：F ≤ μs (m1+m2) g。"],
+          ["Both blocks have the same acceleration. 兩木塊加速度相同。", "Static friction is m1 a, not always μs m1 g. 靜摩擦力等於 m1 a，唔一定等於 μs m1 g。"]),
+        slip: P("2. Slip｜相對滑動", "Stacked blocks, slip｜疊放物體：滑動",
+          "If F is larger than the no-slip limit, the top block slips. 若 F 大於無滑動上限，上面的木塊會滑動。",
+          { m1: 1, m2: 3, F: 20, muS: 0.4, muK: 0.25, u: 0, g: 9.8, duration: 5 },
+          ["Compare F with μs (m1+m2) g. 比較 F 同 μs (m1+m2) g。"],
+          ["The bottom block accelerates more. 下面的木塊加速較大。", "Kinetic friction acts forward on the top block. 上面木塊所受動摩擦力向前。"])
+      },
+      incline: {
+        resolve: P("1. Resolving components｜分解重力", "Resolving components｜分解重力",
+          "The block is held at rest so the components can be seen. Positive direction is up the slope. 木塊保持靜止，方便觀察分力。沿斜面向上為正。",
+          { m: 2, F: 0, muS: 0.8, muK: 0.3, u: 0, theta: 30, g: 9.8, duration: 6 },
+          ["Which component is parallel to the slope? 哪個分力沿斜面？"],
+          ["mg sinθ is parallel to the slope. mg sinθ 沿斜面。", "mg cosθ is perpendicular to the slope. mg cosθ 垂直斜面。"]),
+        smooth: P("2. Slide down, no friction｜無摩擦滑下", "Slide down, no friction｜無摩擦滑下",
+          "From rest, the magnitude of acceleration is g sinθ. 由靜止開始，加速度大小係 g sinθ。",
+          { m: 2, F: 0, muS: 0, muK: 0, u: 0, theta: 30, g: 9.8, duration: 4 },
+          ["a = g sinθ down the slope. 加速度沿斜面向下，大小 g sinθ。"],
+          ["Velocity becomes more negative because up the slope is positive. 因為向上為正，速度變得更負。"]),
+        friction: P("3. Slide down with friction｜有摩擦滑下", "Slide down with friction｜有摩擦滑下",
+          "When sliding down, a = g(sinθ − μk cosθ) down the slope. 向下滑時，加速度大小係 g(sinθ − μk cosθ)。",
+          { m: 2, F: 0, muS: 0.2, muK: 0.2, u: 0, theta: 30, g: 9.8, duration: 4 },
+          ["Is tanθ greater than μs? tanθ 是否大於 μs？"],
+          ["Friction reduces the acceleration. 摩擦令加速度變細。", "Loss of mechanical energy equals work done against friction. 機械能減少等於克服摩擦所作的功。"]),
+        pullUp: P("4. Pull up the slope｜沿斜面向上拉", "Pull up the slope｜沿斜面向上拉",
+          "A positive applied force acts up the slope. 正的作用力沿斜面向上。",
+          { m: 2, F: 16, muS: 0.15, muK: 0.1, u: 0, theta: 25, g: 9.8, duration: 4 },
+          ["Resolve every force along the slope. 把每個力沿斜面分解。"],
+          ["The block accelerates up the slope if F is large enough. 若 F 夠大，木塊沿斜面向上加速。"])
+      },
+      air: {
+        horizontal: P("1. Horizontal drag｜水平空氣阻力", "Horizontal motion with drag｜有阻力的水平運動",
+          "Drag is modelled as Fd = −k v. Acceleration is not constant. 阻力模型為 Fd = −k v。加速度並不恆定。",
+          { m: 2, F: 6, u: 0, h: 20, g: 9.8, kDrag: 1.2, duration: 8 },
+          ["Does the v-t graph stay straight? 速度-時間圖是否保持直線？"],
+          ["Acceleration decreases as speed increases. 速率增加時加速度減少。", "SUVAT equations no longer apply. 等加速度公式不再適用。"]),
+        fall: P("2. Fall with drag｜有阻力下跌", "Vertical fall with drag｜有阻力的垂直下跌",
+          "Upward is positive. The object approaches terminal velocity. 向上為正。物體趨向終端速度。",
+          { m: 2, F: 0, u: 0, h: 40, g: 9.8, kDrag: 1.5, duration: 8 },
+          ["What is the terminal velocity? 終端速度係幾多？"],
+          ["Acceleration approaches zero as drag approaches the weight. 當阻力接近重量，加速度趨向零。"])
+      },
+      collision: {
+        elastic: P("1. Elastic collision｜彈性碰撞", "Elastic collision｜彈性碰撞",
+          "e = 1. Momentum and kinetic energy are both conserved. e = 1。動量同動能都守恆。",
+          { m1: 2, m2: 2, u: 4, u2: 0, e: 1, duration: 4 },
+          ["Equal masses: the first cart should stop. 質量相等時，第一架車應該停下。"],
+          ["Velocities are exchanged. 速度互換。", "Kinetic energy is unchanged. 動能不變。"]),
+        inelastic: P("2. Inelastic collision｜非彈性碰撞", "Inelastic collision｜非彈性碰撞",
+          "0 < e < 1. Momentum is conserved, kinetic energy is not. 動量守恆，動能不守恆。",
+          { m1: 2, m2: 3, u: 5, u2: 0, e: 0.4, duration: 4 },
+          ["Check m1 u1 + m2 u2 = m1 v1 + m2 v2."],
+          ["Kinetic energy after the collision is smaller. 碰撞後動能較小。"]),
+        stick: P("3. Perfectly inelastic｜完全非彈性", "Perfectly inelastic collision｜完全非彈性碰撞",
+          "e = 0. The carts move together after the collision. e = 0。碰撞後兩車一起運動。",
+          { m1: 2, m2: 3, u: 5, u2: -1, e: 0, duration: 4 },
+          ["v = (m1 u1 + m2 u2)/(m1+m2)."],
+          ["The carts have the same velocity after impact. 碰撞後兩車速度相同。"])
       }
     };
 
     const state = {
-      mode: "horizontal",
-      m: 2,
-      F: 0,
-      muS: 0,
-      muK: 0,
-      u: 2,
-      h: 0,
-      g: 9.8,
-      duration: 8,
-      t: 0,
-      s: 0,
-      y: 0,
-      v: 2,
-      a: 0,
-      playing: false,
-      speedFactor: 1,
-      data: [],
-      lastFrame: null,
-      stuck: false,
-      movingStarted: false,
-      landed: false
+      lab: "horizontal",
+      m: 2, m1: 2, m2: 3, F: 0,
+      muS: 0, muK: 0, muS1: 0, muK1: 0, muS2: 0, muK2: 0,
+      u: 2, u2: 0, h: 20, g: 9.8, e: 0.7, theta: 30, kDrag: 1.2, duration: 8,
+      t: 0, s: 0, y: 0, v: 2, a: 0,
+      s2: 0, v2: 0, a2: 0,
+      playing: false, speedFactor: 1, data: [], lastFrame: null,
+      stuck: false, bounceCount: 0, settled: false,
+      contact: 0, tension: 0, friction: 0, friction2: 0, slipping: false,
+      workFriction: 0, workApplied: 0, workDrag: 0,
+      collided: false, collideTime: null, impulse: 0,
+      x1: 0, x2: 0, pBefore: 0, keBefore: 0,
+      analyse: "system", rotatedAxes: false, wrongResolve: false,
+      airMode: "horizontal", distance: 0
     };
 
-    const els = {
-      motionTypeSelect: document.getElementById("motionTypeSelect"),
-      presetSelect: document.getElementById("presetSelect"),
-      graphSelect: document.getElementById("graphSelect"),
-      advancedToggle: document.getElementById("advancedToggle"),
-      advancedPanel: document.getElementById("advancedPanel"),
-      playPauseBtn: document.getElementById("playPauseBtn"),
-      resetBtn: document.getElementById("resetBtn"),
-      stepBtn: document.getElementById("stepBtn"),
-      slowBtn: document.getElementById("slowBtn"),
-      normalBtn: document.getElementById("normalBtn"),
-      motionCanvas: document.getElementById("motionCanvas"),
-      graphCanvas: document.getElementById("graphCanvas"),
-      timeValue: document.getElementById("timeValue"),
-      sValue: document.getElementById("sValue"),
-      vValue: document.getElementById("vValue"),
-      aValue: document.getElementById("aValue"),
-      motionStatus: document.getElementById("motionStatus"),
-      activityTitle: document.getElementById("activityTitle"),
-      activityDescription: document.getElementById("activityDescription"),
-      predictList: document.getElementById("predictList"),
-      observeList: document.getElementById("observeList"),
-      weightCalc: document.getElementById("weightCalc"),
-      normalCalc: document.getElementById("normalCalc"),
-      staticCalc: document.getElementById("staticCalc"),
-      kineticCalc: document.getElementById("kineticCalc"),
-      actualFrictionCalc: document.getElementById("actualFrictionCalc"),
-      netForceCalc: document.getElementById("netForceCalc"),
-      heightCalc: document.getElementById("heightCalc"),
-      dyCalc: document.getElementById("dyCalc"),
-      gCalc: document.getElementById("gCalc"),
-      accelCalc: document.getElementById("accelCalc"),
-      forceSummary: document.getElementById("forceSummary"),
-      graphMeaning: document.getElementById("graphMeaning"),
-      graphHint: document.getElementById("graphHint"),
-      massSlider: document.getElementById("massSlider"),
-      forceSlider: document.getElementById("forceSlider"),
-      muSSlider: document.getElementById("muSSlider"),
-      muKSlider: document.getElementById("muKSlider"),
-      uSlider: document.getElementById("uSlider"),
-      heightSlider: document.getElementById("heightSlider"),
-      gravitySlider: document.getElementById("gravitySlider"),
-      durationSlider: document.getElementById("durationSlider"),
-      massLabel: document.getElementById("massLabel"),
-      forceLabel: document.getElementById("forceLabel"),
-      muSLabel: document.getElementById("muSLabel"),
-      muKLabel: document.getElementById("muKLabel"),
-      uLabel: document.getElementById("uLabel"),
-      heightLabel: document.getElementById("heightLabel"),
-      gravityLabel: document.getElementById("gravityLabel"),
-      durationLabel: document.getElementById("durationLabel"),
-      horizontalEquations: document.getElementById("horizontalEquations"),
-      verticalEquations: document.getElementById("verticalEquations"),
-      lensTitle: document.getElementById("lensTitle"),
-      lensText: document.getElementById("lensText"),
-      lensExtra: document.getElementById("lensExtra"),
-      limitationsList: document.getElementById("limitationsList")
-    };
+    const els = {};
+    [
+      "labSelect", "presetSelect", "graphSelect", "advancedToggle", "advancedPanel",
+      "playPauseBtn", "resetBtn", "stepBtn", "slowBtn", "normalBtn", "motionCanvas", "graphCanvas",
+      "timeValue", "sValue", "vValue", "aValue", "sName", "motionStatus", "activityTitle",
+      "activityDescription", "predictList", "observeList", "equationBlock", "verifyTable",
+      "graphMeaning", "graphHint", "forceSummary", "lensTitle", "lensText", "lensExtra",
+      "limitationsList", "sliderGrid", "energyBars", "energyPanel", "energyHint", "labBadge",
+      "inclineTools", "systemTools", "rotateAxesBtn", "wrongResolveBtn", "compareDetail", "suvatNote"
+    ].forEach(id => { els[id] = document.getElementById(id); });
+
+    function fmt(x, dp = 2) {
+      if (!Number.isFinite(x)) return "—";
+      return x.toFixed(dp);
+    }
+    function valueHTML(value, unit, dp = 2) {
+      return `<span class="num">${fmt(value, dp)}</span> <span class="unit">${unit}</span>`;
+    }
+    function rad(deg) { return deg * Math.PI / 180; }
 
     function resizeCanvas(canvas) {
       const rect = canvas.getBoundingClientRect();
@@ -1077,32 +706,68 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function fmt(x, dp = 2) {
-      if (!Number.isFinite(x)) return "—";
-      return x.toFixed(dp);
+    function currentPreset() {
+      return presets[state.lab][els.presetSelect.value];
     }
 
     function populatePresets() {
-      const modePresets = presets[state.mode];
+      const modePresets = presets[state.lab];
       els.presetSelect.innerHTML = Object.keys(modePresets)
-        .map(key => `<option value="${key}">${modePresets[key].label}</option>`)
-        .join("");
+        .map(key => `<option value="${key}">${modePresets[key].label}</option>`).join("");
     }
 
-    function currentPreset() {
-      return presets[state.mode][els.presetSelect.value];
+    function populateGraphs() {
+      const set = state.lab === "collision" ? GRAPH_SETS.collision : GRAPH_SETS.motion;
+      const previous = els.graphSelect.value;
+      els.graphSelect.innerHTML = set.map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
+      if ([...els.graphSelect.options].some(o => o.value === previous)) els.graphSelect.value = previous;
+    }
+
+    function buildSliders() {
+      els.sliderGrid.innerHTML = LAB_SLIDERS[state.lab].map(key => {
+        const s = SLIDERS[key];
+        return `<div class="range-control">
+          <div class="range-top"><label for="slider-${key}">${s.label}</label><span id="label-${key}"></span></div>
+          <input id="slider-${key}" type="range" min="${s.min}" max="${s.max}" step="${s.step}" />
+        </div>`;
+      }).join("");
+      LAB_SLIDERS[state.lab].forEach(key => {
+        document.getElementById("slider-" + key).addEventListener("input", readSlidersToState);
+      });
+    }
+
+    function updateSliderLabels() {
+      LAB_SLIDERS[state.lab].forEach(key => {
+        const s = SLIDERS[key];
+        const label = document.getElementById("label-" + key);
+        if (!label) return;
+        const unit = s.unit ? ` <span class="unit">${s.unit}</span>` : "";
+        const dp = (key === "theta") ? 0 : (key.startsWith("mu") || key === "e" || key === "kDrag" ? 2 : 1);
+        label.innerHTML = `<span class="num">${fmt(state[key], dp)}</span>${unit}`;
+      });
+    }
+
+    function updateSlidersFromState() {
+      LAB_SLIDERS[state.lab].forEach(key => {
+        const input = document.getElementById("slider-" + key);
+        if (input) input.value = state[key];
+      });
+      updateSliderLabels();
+    }
+
+    function readSlidersToState() {
+      LAB_SLIDERS[state.lab].forEach(key => {
+        state[key] = parseFloat(document.getElementById("slider-" + key).value);
+      });
+      updateSliderLabels();
+      resetSimulation();
     }
 
     function applyPreset(key) {
-      const p = presets[state.mode][key];
-      state.m = p.m;
-      state.F = p.F;
-      state.muS = p.muS;
-      state.muK = p.muK;
-      state.u = p.u;
-      state.h = p.h;
-      state.g = p.g;
-      state.duration = p.duration;
+      const p = presets[state.lab][key];
+      if (els.presetSelect.value !== key) els.presetSelect.value = key;
+      Object.assign(state, p.values);
+      if (state.lab === "air") state.airMode = key === "fall" ? "vertical" : "horizontal";
       updateSlidersFromState();
       resetSimulation();
       updateActivityText();
@@ -1117,226 +782,1191 @@
       els.observeList.innerHTML = p.observe.map(item => `<li>${item}</li>`).join("");
     }
 
-    function updateSlidersFromState() {
-      els.massSlider.value = state.m;
-      els.forceSlider.value = state.F;
-      els.muSSlider.value = state.muS;
-      els.muKSlider.value = state.muK;
-      els.uSlider.value = state.u;
-      els.heightSlider.value = state.h;
-      els.gravitySlider.value = state.g;
-      els.durationSlider.value = state.duration;
-      updateSliderLabels();
+    /* ---------- horizontal cart with static/kinetic friction and reverse motion ---------- */
+    function horizontalForces(v, F, m, muS, muK, g) {
+      const N = m * g;
+      const fsMax = muS * N;
+      const fk = muK * N;
+      if (Math.abs(v) < REST_EPS) {
+        if (Math.abs(F) <= fsMax + 1e-12) {
+          return { N, fsMax, fk, friction: -F, net: 0, a: 0, stuck: true, type: Math.abs(F) < 1e-12 ? "none" : "static" };
+        }
+        const friction = -Math.sign(F) * fk;
+        const net = F + friction;
+        return { N, fsMax, fk, friction, net, a: net / m, stuck: false, type: muK > 0 ? "kinetic" : "none" };
+      }
+      const friction = -Math.sign(v) * fk;
+      const net = F + friction;
+      return { N, fsMax, fk, friction, net, a: net / m, stuck: false, type: muK > 0 ? "kinetic" : "none" };
     }
 
-    function readSlidersToState() {
-      state.m = parseFloat(els.massSlider.value);
-      state.F = parseFloat(els.forceSlider.value);
-      state.muS = parseFloat(els.muSSlider.value);
-      state.muK = parseFloat(els.muKSlider.value);
-      state.u = parseFloat(els.uSlider.value);
-      state.h = parseFloat(els.heightSlider.value);
-      state.g = parseFloat(els.gravitySlider.value);
-      state.duration = parseFloat(els.durationSlider.value);
-      updateSliderLabels();
-      resetSimulation();
+    function integrateConstA(s, v, a, dt) {
+      return { s: s + v * dt + 0.5 * a * dt * dt, v: v + a * dt };
     }
 
-    function updateSliderLabels() {
-      els.massLabel.textContent = `${fmt(state.m, 1)} kg`;
-      els.forceLabel.textContent = `${fmt(state.F, 1)} N`;
-      els.muSLabel.textContent = fmt(state.muS, 2);
-      els.muKLabel.textContent = fmt(state.muK, 2);
-      els.uLabel.textContent = `${fmt(state.u, 1)} m/s`;
-      els.heightLabel.textContent = `${fmt(state.h, 1)} m`;
-      els.gravityLabel.textContent = `${fmt(state.g, 1)} m/s²`;
-      els.durationLabel.textContent = `${fmt(state.duration, 1)} s`;
+    function stepHorizontalLike(dt) {
+      let remaining = dt;
+      let guard = 0;
+      while (remaining > 1e-10 && guard++ < 8) {
+        const f = horizontalForces(state.v, state.F, state.m, state.muS, state.muK, state.g);
+        state.stuck = f.stuck;
+        state.a = f.a;
+        state.friction = f.friction;
+        if (f.stuck) {
+          state.v = 0;
+          remaining = 0;
+          break;
+        }
+        if (Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
+          const tStop = -state.v / state.a;
+          if (tStop > 0 && tStop < remaining - 1e-12) {
+            const next = integrateConstA(state.s, state.v, state.a, tStop);
+            state.workApplied += state.F * (next.s - state.s);
+            state.workFriction += f.friction * (next.s - state.s);
+            state.distance += Math.abs(next.s - state.s);
+            state.s = next.s;
+            state.v = 0;
+            remaining -= tStop;
+            continue;
+          }
+        }
+        const next = integrateConstA(state.s, state.v, state.a, remaining);
+        state.workApplied += state.F * (next.s - state.s);
+        state.workFriction += f.friction * (next.s - state.s);
+        state.distance += Math.abs(next.s - state.s);
+        state.s = next.s;
+        state.v = next.v;
+        if (Math.abs(state.v) < REST_EPS) state.v = 0;
+        remaining = 0;
+      }
     }
 
-    function updateModeUI() {
-      const isHorizontal = state.mode === "horizontal";
+    /* ---------- vertical bounce, upward positive ---------- */
+    function solveGroundTime(y, v, g, maxTime) {
+      // y + v t - 0.5 g t^2 = 0
+      const A = -0.5 * g;
+      const B = v;
+      const C = y;
+      const disc = B * B - 4 * A * C;
+      if (disc < 0) return null;
+      const sqrtD = Math.sqrt(disc);
+      const t1 = (-B + sqrtD) / (2 * A);
+      const t2 = (-B - sqrtD) / (2 * A);
+      const hits = [t1, t2].filter(t => t > 1e-8 && t <= maxTime + 1e-8);
+      if (!hits.length) return null;
+      return Math.min(...hits);
+    }
 
-      document.querySelectorAll(".horizontal-only").forEach(el => {
-        el.classList.toggle("hide", !isHorizontal);
-      });
-      document.querySelectorAll(".vertical-only").forEach(el => {
-        el.classList.toggle("hide", isHorizontal);
-      });
-      document.querySelectorAll(".horizontal-row").forEach(el => {
-        el.style.display = isHorizontal ? "" : "none";
-      });
-      document.querySelectorAll(".vertical-row").forEach(el => {
-        el.style.display = isHorizontal ? "none" : "";
-      });
+    function stepVertical(dt) {
+      if (state.settled) {
+        state.y = 0;
+        state.v = 0;
+        state.a = 0;
+        return;
+      }
+      let remaining = dt;
+      let guard = 0;
+      state.a = -state.g;
+      while (remaining > 1e-10 && guard++ < 12) {
+        if (state.y <= 1e-8 && Math.abs(state.v) < REST_EPS) {
+          state.y = 0;
+          state.v = 0;
+          state.settled = true;
+          state.a = 0;
+          break;
+        }
+        const hit = (state.y > 1e-8 || state.v < 0) ? solveGroundTime(Math.max(state.y, 0), state.v, state.g, remaining) : null;
+        if (hit === null) {
+          const nextY = state.y + state.v * remaining - 0.5 * state.g * remaining * remaining;
+          const nextV = state.v - state.g * remaining;
+          state.distance += Math.abs(nextY - state.y);
+          state.y = Math.max(0, nextY);
+          state.v = nextV;
+          state.s = state.y - state.h;
+          remaining = 0;
+        } else {
+          const yBefore = state.y;
+          const vBefore = state.v - state.g * hit;
+          state.distance += Math.abs(0 - yBefore);
+          state.y = 0;
+          state.s = -state.h;
+          state.bounceCount++;
+          const vAfter = -state.e * vBefore;
+          remaining -= hit;
+          if (state.e <= 0 || Math.abs(vAfter) < SETTLE_SPEED) {
+            state.v = 0;
+            state.settled = true;
+            state.a = 0;
+            remaining = 0;
+          } else {
+            state.v = vAfter;
+            state.a = -state.g;
+          }
+        }
+      }
+    }
 
-      els.horizontalEquations.style.display = isHorizontal ? "block" : "none";
-      els.verticalEquations.style.display = isHorizontal ? "none" : "block";
+    /* ---------- two boxes and connected objects ---------- */
+    function pairModel(kind) {
+      const m1 = state.m1, m2 = state.m2, g = state.g, F = state.F;
+      const N1 = m1 * g, N2 = m2 * g;
+      const fs1 = state.muS1 * N1, fs2 = state.muS2 * N2;
+      const fk1 = state.muK1 * N1, fk2 = state.muK2 * N2;
+      const atRest = Math.abs(state.v) < REST_EPS;
 
-      if (isHorizontal) {
-        els.lensTitle.textContent = "Force Lens｜力的角度";
-        els.lensText.textContent = "Look at the resultant force first. 先睇合力。";
-        els.lensExtra.textContent =
-          "Static friction can adjust to balance the applied force until its maximum value. 靜摩擦力可以自動調整去平衡推力，直至達到最大值。";
-        els.limitationsList.innerHTML = `
-          <li>Air resistance is ignored. 暫不考慮空氣阻力。</li>
-          <li>The applied force is horizontal and to the right. 推力水平向右。</li>
-          <li>Once moving, kinetic friction is treated as constant. 移動後動摩擦力視為恆定。</li>
-        `;
-      } else {
-        els.lensTitle.textContent = "Gravity Lens｜重力角度";
-        els.lensText.textContent =
-          "For free fall, gravity is the only force considered. 自由落體中，暫只考慮重力。";
-        els.lensExtra.textContent =
-          "Using upward as positive, acceleration is negative: a = -g. 若取向上為正，加速度為負：a = -g。";
-        els.limitationsList.innerHTML = `
-          <li>Air resistance is ignored. 暫不考慮空氣阻力。</li>
-          <li>Upward is chosen as the positive direction. 取向上為正方向。</li>
-          <li>The object stops when it reaches the ground. 物件到達地面後停止。</li>
-        `;
+      if (atRest && Math.abs(F) <= fs1 + fs2 + 1e-12) {
+        let contact = 0;
+        let fr1 = 0, fr2 = 0;
+        if (Math.abs(F) <= fs1) {
+          fr1 = -F;
+          contact = 0;
+          fr2 = 0;
+        } else {
+          fr1 = -Math.sign(F) * fs1;
+          contact = F + fr1;
+          fr2 = -contact;
+        }
+        return { a: 0, contact, tension: Math.abs(contact), friction: fr1, friction2: fr2, stuck: true, slack: false, N1, N2, fs1, fs2, fk1, fk2 };
       }
 
-      updateAll();
+      const dir = atRest ? Math.sign(F) || 1 : Math.sign(state.v);
+      const fr1 = -dir * fk1;
+      const fr2 = -dir * fk2;
+      const a = (F + fr1 + fr2) / (m1 + m2);
+      if (kind === "twobox") {
+        // contact on m2 from m1, positive in the positive direction
+        const contact = m2 * a - fr2;
+        return { a, contact, tension: 0, friction: fr1, friction2: fr2, stuck: false, slack: false, N1, N2, fs1, fs2, fk1, fk2 };
+      }
+      const tension = m2 * a - fr2;
+      if (tension < -1e-8) {
+        const a1 = (F + fr1) / m1;
+        const a2 = fr2 / m2;
+        return { a: a1, a2, contact: 0, tension: 0, friction: fr1, friction2: fr2, stuck: false, slack: true, N1, N2, fs1, fs2, fk1, fk2 };
+      }
+      return { a, contact: 0, tension, friction: fr1, friction2: fr2, stuck: false, slack: false, N1, N2, fs1, fs2, fk1, fk2 };
     }
 
-    function calculateHorizontalForces(v, movingStarted) {
-      const weight = state.m * baseG;
-      const normal = weight;
-      const fStaticMax = state.muS * normal;
-      const fKinetic = state.muK * normal;
+    function stepPair(kind, dt) {
+      let remaining = dt;
+      let guard = 0;
+      while (remaining > 1e-10 && guard++ < 8) {
+        const model = pairModel(kind);
+        state.stuck = model.stuck;
+        state.a = model.a;
+        state.a2 = model.slack ? model.a2 : model.a;
+        state.contact = model.contact;
+        state.tension = model.tension;
+        state.friction = model.friction;
+        state.friction2 = model.friction2;
+        if (model.stuck) { state.v = 0; state.v2 = 0; remaining = 0; break; }
 
+        if (!model.slack && Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
+          const tStop = -state.v / state.a;
+          if (tStop > 0 && tStop < remaining - 1e-12) {
+            const n1 = integrateConstA(state.s, state.v, state.a, tStop);
+            state.workApplied += state.F * (n1.s - state.s);
+            state.workFriction += state.friction * (n1.s - state.s) + state.friction2 * (n1.s - state.s);
+            state.distance += Math.abs(n1.s - state.s);
+            state.s = n1.s; state.s2 = n1.s; state.v = 0; state.v2 = 0;
+            remaining -= tStop;
+            continue;
+          }
+        }
+
+        if (model.slack) {
+          const n1 = integrateConstA(state.s, state.v, state.a, remaining);
+          const n2 = integrateConstA(state.s2, state.v2, state.a2, remaining);
+          state.s = n1.s; state.v = n1.v; state.s2 = n2.s; state.v2 = n2.v;
+        } else {
+          const n1 = integrateConstA(state.s, state.v, state.a, remaining);
+          state.workApplied += state.F * (n1.s - state.s);
+          state.workFriction += (state.friction + state.friction2) * (n1.s - state.s);
+          state.distance += Math.abs(n1.s - state.s);
+          state.s = n1.s; state.s2 = n1.s; state.v = n1.v; state.v2 = n1.v;
+        }
+        if (Math.abs(state.v) < REST_EPS) { state.v = 0; state.v2 = 0; }
+        remaining = 0;
+      }
+    }
+
+    /* ---------- Atwood: positive means m1 descends ---------- */
+    function atwoodModel() {
+      const a = (state.m1 - state.m2) * state.g / (state.m1 + state.m2);
+      const T = 2 * state.m1 * state.m2 * state.g / (state.m1 + state.m2);
+      return { a, T };
+    }
+
+    function stepAtwood(dt) {
+      const model = atwoodModel();
+      state.a = model.a;
+      state.tension = model.T;
+      const before = state.s;
+      const next = integrateConstA(state.s, state.v, state.a, dt);
+      state.s = next.s;
+      state.v = next.v;
+      state.distance += Math.abs(state.s - before);
+      state.a2 = -state.a;
+      state.v2 = -state.v;
+      state.s2 = -state.s;
+    }
+
+    /* ---------- stacked blocks, smooth table, F on bottom block ---------- */
+    function stackedModel() {
+      const m1 = state.m1, m2 = state.m2, g = state.g, F = state.F;
+      const N = m1 * g;
+      const fsMax = state.muS * N;
+      const fk = state.muK * N;
+      const fLimit = state.muS * (m1 + m2) * g;
+      const togetherA = F / (m1 + m2);
+      const required = Math.abs(m1 * togetherA);
+
+      if (Math.abs(state.v - state.v2) < 1e-6 && required <= fsMax + 1e-9) {
+        const dir = Math.abs(state.v) < REST_EPS ? (Math.sign(F) || 1) : Math.sign(state.v || F || 1);
+        const frictionOnTop = m1 * togetherA;
+        return {
+          a1: togetherA, a2: togetherA, friction: frictionOnTop, slipping: false,
+          fsMax, fk, fLimit, N, noSlip: true
+        };
+      }
+      const rel = state.v2 - state.v;
+      const slipDir = Math.abs(rel) < 1e-6 ? Math.sign(F) || 1 : Math.sign(rel);
+      // bottom moves ahead in + direction when F > 0, kinetic friction on top is forward
+      const frictionOnTop = slipDir * fk;
+      const a1 = frictionOnTop / m1;
+      const a2 = (F - frictionOnTop) / m2;
+      return { a1, a2, friction: frictionOnTop, slipping: true, fsMax, fk, fLimit, N, noSlip: false };
+    }
+
+    function stepStacked(dt) {
+      const model = stackedModel();
+      state.a = model.a1;
+      state.a2 = model.a2;
+      state.friction = model.friction;
+      state.slipping = model.slipping;
+      state.stuck = Math.abs(state.F) < 1e-12 && Math.abs(state.v) < REST_EPS && Math.abs(state.v2) < REST_EPS;
+      if (state.stuck) { state.a = 0; state.a2 = 0; state.friction = 0; return; }
+      const top = integrateConstA(state.s, state.v, state.a, dt);
+      const bot = integrateConstA(state.s2, state.v2, state.a2, dt);
+      state.workApplied += state.F * (bot.s - state.s2);
+      if (model.slipping) {
+        state.workFriction += model.friction * (top.s - state.s) + (-model.friction) * (bot.s - state.s2);
+      }
+      state.distance += Math.abs(bot.s - state.s2);
+      state.s = top.s; state.v = top.v; state.s2 = bot.s; state.v2 = bot.v;
+    }
+
+    /* ---------- incline, positive up the slope ---------- */
+    function inclineForces() {
+      const th = rad(state.theta);
+      const m = state.m, g = state.g;
+      const N = m * g * Math.cos(th);
+      const weightPar = m * g * Math.sin(th);
+      const fsMax = state.muS * N;
+      const fk = state.muK * N;
+      const drive = state.F - weightPar;
+      if (Math.abs(state.v) < REST_EPS) {
+        if (Math.abs(drive) <= fsMax + 1e-12) {
+          return { N, weightPar, fsMax, fk, friction: -drive, net: 0, a: 0, stuck: true };
+        }
+        const friction = -Math.sign(drive) * fk;
+        const net = drive + friction;
+        return { N, weightPar, fsMax, fk, friction, net, a: net / m, stuck: false };
+      }
+      const friction = -Math.sign(state.v) * fk;
+      const net = drive + friction;
+      return { N, weightPar, fsMax, fk, friction, net, a: net / m, stuck: false };
+    }
+
+    function stepIncline(dt) {
+      let remaining = dt;
+      let guard = 0;
+      const th = rad(state.theta);
+      while (remaining > 1e-10 && guard++ < 8) {
+        const f = inclineForces();
+        state.stuck = f.stuck;
+        state.a = f.a;
+        state.friction = f.friction;
+        if (f.stuck) { state.v = 0; remaining = 0; break; }
+        if (Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
+          const tStop = -state.v / state.a;
+          if (tStop > 0 && tStop < remaining - 1e-12) {
+            const next = integrateConstA(state.s, state.v, state.a, tStop);
+            const ds = next.s - state.s;
+            state.workApplied += state.F * ds;
+            state.workFriction += f.friction * ds;
+            state.distance += Math.abs(ds);
+            state.s = next.s;
+            state.y = state.h + state.s * Math.sin(th);
+            state.v = 0;
+            remaining -= tStop;
+            continue;
+          }
+        }
+        const next = integrateConstA(state.s, state.v, state.a, remaining);
+        const ds = next.s - state.s;
+        state.workApplied += state.F * ds;
+        state.workFriction += f.friction * ds;
+        state.distance += Math.abs(ds);
+        state.s = next.s;
+        state.v = next.v;
+        state.y = state.h + state.s * Math.sin(th);
+        if (state.y < 0) {
+          state.y = 0;
+          state.v = 0;
+          state.a = 0;
+          state.settled = true;
+          remaining = 0;
+          break;
+        }
+        if (Math.abs(state.v) < REST_EPS) state.v = 0;
+        remaining = 0;
+      }
+    }
+
+    /* ---------- linear drag, analytical while force and friction regime stay constant ---------- */
+    function dragParams() {
+      const m = state.m, k = state.kDrag;
+      if (state.airMode === "vertical") {
+        return { A: -state.g, B: k / m, friction: 0 };
+      }
       let friction = 0;
-      let net = 0;
-      let a = 0;
-      let stuck = false;
-      let frictionType = "none";
+      return { A: (state.F + friction) / m, B: k / m, friction };
+    }
 
-      const almostStill = Math.abs(v) < 0.0005;
-
-      if (!movingStarted && almostStill && state.u === 0 && state.F <= fStaticMax) {
-        friction = state.F;
-        net = 0;
-        a = 0;
-        stuck = true;
-        frictionType = state.F === 0 ? "none" : "static";
+    function stepDrag(dt) {
+      const { A, B } = dragParams();
+      const v0 = state.v;
+      let v1, ds;
+      if (B < 1e-10) {
+        v1 = v0 + A * dt;
+        ds = v0 * dt + 0.5 * A * dt * dt;
+        state.a = A;
       } else {
-        friction = fKinetic;
-        net = state.F - friction;
-        a = net / state.m;
-        stuck = false;
-        frictionType = state.muK > 0 ? "kinetic" : "none";
+        const vInf = A / B;
+        const eBt = Math.exp(-B * dt);
+        v1 = vInf + (v0 - vInf) * eBt;
+        ds = vInf * dt + (v0 - vInf) / B * (1 - eBt);
+        state.a = A - B * v1;
       }
+      const dragWork = state.airMode === "vertical"
+        ? -state.kDrag * ( /* approximate with average of exact integral of v^2 */ 0)
+        : 0;
+      // Exact work by drag: Fd = -k v, W = ∫ -k v ds = -k ∫ v^2 dt
+      // Use Simpson on the analytical velocity over this step for the energy display.
+      const samples = 8;
+      let integralV2 = 0;
+      for (let i = 0; i <= samples; i++) {
+        const tau = dt * i / samples;
+        let vv;
+        if (B < 1e-10) vv = v0 + A * tau;
+        else {
+          const vInf = A / B;
+          vv = vInf + (v0 - vInf) * Math.exp(-B * tau);
+        }
+        const weight = (i === 0 || i === samples) ? 1 : (i % 2 === 0 ? 2 : 4);
+        integralV2 += weight * vv * vv;
+      }
+      integralV2 *= (dt / samples) / 3;
+      state.workDrag += -state.kDrag * integralV2;
+      state.workApplied += state.airMode === "horizontal" ? state.F * ds : 0;
+      if (state.airMode === "vertical") {
+        state.y = Math.max(0, state.y + ds);
+        state.s = state.y - state.h;
+        state.distance += Math.abs(ds);
+        if (state.y <= 0) {
+          state.y = 0;
+          state.v = 0;
+          state.a = 0;
+          state.settled = true;
+        } else {
+          state.v = v1;
+        }
+      } else {
+        state.s += ds;
+        state.distance += Math.abs(ds);
+        state.v = v1;
+      }
+    }
 
-      return {
-        weight,
-        normal,
-        fStaticMax,
-        fKinetic,
-        friction,
-        net,
-        a,
-        stuck,
-        frictionType
-      };
+    /* ---------- 1D collision ---------- */
+    function collisionOutcome() {
+      const m1 = state.m1, m2 = state.m2, u1 = state.u, u2 = state.u2, e = state.e;
+      const v1 = (u1 * (m1 - m2 * e) + m2 * u2 * (1 + e)) / (m1 + m2);
+      const v2 = (u2 * (m2 - m1 * e) + m1 * u1 * (1 + e)) / (m1 + m2);
+      return { v1, v2 };
+    }
+
+    function stepCollision(dt) {
+      const gap0 = 1.2;
+      if (!state.collided) {
+        const closing = state.v - state.v2;
+        const separation = (state.x2 - state.x1) - gap0;
+        if (closing > 1e-8 && separation <= closing * dt + 1e-9) {
+          const tHit = Math.max(0, separation / closing);
+          state.x1 += state.v * tHit;
+          state.x2 += state.v2 * tHit;
+          state.t += 0; // time advanced by caller
+          const out = collisionOutcome();
+          state.impulse = state.m1 * (out.v1 - state.v);
+          state.v = out.v1;
+          state.v2 = out.v2;
+          state.collided = true;
+          state.collideTime = state.t + tHit;
+          const rest = dt - tHit;
+          state.x1 += state.v * rest;
+          state.x2 += state.v2 * rest;
+        } else {
+          state.x1 += state.v * dt;
+          state.x2 += state.v2 * dt;
+        }
+      } else {
+        state.x1 += state.v * dt;
+        state.x2 += state.v2 * dt;
+      }
+      state.s = state.x1;
+      state.a = 0;
+      state.a2 = 0;
+      state.distance = state.x1;
+    }
+
+    function collisionForceAt(t) {
+      if (state.collideTime === null) return 0;
+      const tau = 0.08;
+      const start = state.collideTime - tau / 2;
+      const end = state.collideTime + tau / 2;
+      if (t < start || t > end) return 0;
+      const phase = (t - start) / tau;
+      const peak = Math.PI * Math.abs(state.impulse) / (2 * tau);
+      const sign = Math.sign(state.impulse) || 1;
+      // impulse on cart 1; graph shows force on cart 1
+      return sign * peak * Math.sin(Math.PI * phase);
     }
 
     function resetSimulation() {
       state.t = 0;
       state.s = 0;
-      state.y = state.mode === "vertical" ? state.h : 0;
+      state.s2 = 0;
       state.v = state.u;
-      state.movingStarted = state.u !== 0;
-      state.landed = false;
-
-      if (state.mode === "horizontal") {
-        const forces = calculateHorizontalForces(state.v, state.movingStarted);
-        state.a = forces.a;
-        state.stuck = forces.stuck;
-      } else {
-        state.a = -state.g;
-        state.stuck = false;
-      }
-
+      state.v2 = state.lab === "collision" ? state.u2 : state.u;
+      state.a = 0;
+      state.a2 = 0;
+      state.y = (state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")) ? state.h : 0;
+      state.distance = 0;
+      state.stuck = false;
+      state.bounceCount = 0;
+      state.settled = false;
+      state.contact = 0;
+      state.tension = 0;
+      state.friction = 0;
+      state.friction2 = 0;
+      state.slipping = false;
+      state.workFriction = 0;
+      state.workApplied = 0;
+      state.workDrag = 0;
+      state.collided = false;
+      state.collideTime = null;
+      state.impulse = 0;
+      state.x1 = 0;
+      state.x2 = 2.4;
       state.data = [];
       state.lastFrame = null;
       state.playing = false;
       els.playPauseBtn.textContent = "Play｜播放";
+
+      if (state.lab === "incline") {
+        state.s = 0;
+        state.y = state.h = Math.max(state.h, 4);
+        // start part-way up the slope so the block can move up or down
+        state.h = 3.2;
+        state.y = 3.2;
+      }
+      if (state.lab === "atwood") {
+        state.v = 0;
+        state.u = 0;
+      }
+      if (state.lab === "collision") {
+        state.v = state.u;
+        state.v2 = state.u2;
+        state.pBefore = state.m1 * state.u + state.m2 * state.u2;
+        state.keBefore = 0.5 * state.m1 * state.u * state.u + 0.5 * state.m2 * state.u2 * state.u2;
+      }
+      refreshDynamics();
       pushDataPoint();
       updateAll();
     }
 
-    function pushDataPoint() {
-      if (state.mode === "horizontal") {
-        const forces = calculateHorizontalForces(state.v, state.movingStarted);
-        state.data.push({
-          t: state.t,
-          s: state.s,
-          v: state.v,
-          a: forces.a,
-          v2: state.v * state.v,
-          t2: state.t * state.t,
-          y: 0
-        });
-      } else {
-        state.data.push({
-          t: state.t,
-          s: state.y - state.h,
-          y: state.y,
-          v: state.v,
-          a: state.landed ? 0 : -state.g,
-          v2: state.v * state.v,
-          t2: state.t * state.t
-        });
+    function refreshDynamics() {
+      if (state.lab === "horizontal") {
+        const f = horizontalForces(state.v, state.F, state.m, state.muS, state.muK, state.g);
+        state.a = f.a; state.stuck = f.stuck; state.friction = f.friction;
+      } else if (state.lab === "vertical") {
+        state.a = state.settled ? 0 : -state.g;
+      } else if (state.lab === "twobox" || state.lab === "connected") {
+        const model = pairModel(state.lab);
+        state.a = model.a; state.stuck = model.stuck; state.contact = model.contact;
+        state.tension = model.tension; state.friction = model.friction; state.friction2 = model.friction2;
+        state.a2 = model.slack ? model.a2 : model.a;
+      } else if (state.lab === "atwood") {
+        const model = atwoodModel();
+        state.a = model.a; state.tension = model.T; state.a2 = -model.a;
+      } else if (state.lab === "stacked") {
+        const model = stackedModel();
+        state.a = model.a1; state.a2 = model.a2; state.friction = model.friction; state.slipping = model.slipping;
+      } else if (state.lab === "incline") {
+        const f = inclineForces();
+        state.a = f.a; state.stuck = f.stuck; state.friction = f.friction;
+      } else if (state.lab === "air") {
+        if (state.settled) {
+          state.a = 0;
+          state.v = 0;
+        } else {
+          const { A, B } = dragParams();
+          state.a = A - B * state.v;
+        }
+      } else if (state.lab === "collision") {
+        state.a = 0;
       }
     }
 
+    function kineticEnergy() {
+      if (state.lab === "twobox" || state.lab === "connected" || state.lab === "stacked" || state.lab === "collision" || state.lab === "atwood") {
+        return 0.5 * state.m1 * state.v * state.v + 0.5 * state.m2 * state.v2 * state.v2;
+      }
+      return 0.5 * state.m * state.v * state.v;
+    }
+
+    function potentialEnergy() {
+      if (state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")) return state.m * state.g * state.y;
+      if (state.lab === "incline") return state.m * state.g * state.y;
+      if (state.lab === "atwood") return state.m1 * state.g * (4 - state.s) + state.m2 * state.g * (4 + state.s);
+      return 0;
+    }
+
+    function pushDataPoint() {
+      const ke = kineticEnergy();
+      const pe = potentialEnergy();
+      let yPlot = state.v;
+      let forcePlot = 0;
+      if (state.lab === "collision") {
+        forcePlot = collisionForceAt(state.t);
+        yPlot = state.m1 * state.v + state.m2 * state.v2;
+      }
+      state.data.push({
+        t: state.t,
+        s: state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical") ? state.y - state.h : state.s,
+        distance: state.lab === "collision" ? state.t : state.distance,
+        x: state.lab === "collision" ? state.t : state.distance,
+        y: state.y,
+        v: state.v,
+        v2: state.v * state.v,
+        a: state.a,
+        t2: state.t * state.t,
+        ke, pe, mech: ke + pe,
+        p: state.lab === "collision" ? state.m1 * state.v + state.m2 * state.v2 : state.m * state.v,
+        force: forcePlot,
+        yPlot
+      });
+    }
+
     function stepSimulation(dt) {
-      if (state.t >= state.duration || state.landed) {
+      if (state.t >= state.duration - 1e-9) {
         state.playing = false;
         els.playPauseBtn.textContent = "Play｜播放";
         return;
       }
-
-      if (state.mode === "horizontal") {
-        const forces = calculateHorizontalForces(state.v, state.movingStarted);
-        state.stuck = forces.stuck;
-        state.a = forces.a;
-
-        if (!forces.stuck) {
-          state.movingStarted = true;
-          const oldV = state.v;
-          const newV = state.v + state.a * dt;
-          state.s += oldV * dt + 0.5 * state.a * dt * dt;
-          state.v = Math.max(0, newV);
-
-          if (state.v <= 0 && state.a < 0) {
-            state.v = 0;
-          }
-        }
-      } else {
-        state.a = -state.g;
-        const oldV = state.v;
-        const newY = state.y + oldV * dt + 0.5 * state.a * dt * dt;
-        const newV = oldV + state.a * dt;
-
-        state.y = newY;
-        state.v = newV;
-        state.s = state.y - state.h;
-
-        if (state.y <= 0) {
-          state.y = 0;
-          state.s = -state.h;
-          state.landed = true;
-          state.a = 0;
-          state.playing = false;
-          els.playPauseBtn.textContent = "Play｜播放";
-        }
-      }
-
-      state.t += dt;
+      const step = Math.min(dt, state.duration - state.t);
+      if (state.lab === "horizontal") stepHorizontalLike(step);
+      else if (state.lab === "vertical") stepVertical(step);
+      else if (state.lab === "twobox" || state.lab === "connected") stepPair(state.lab, step);
+      else if (state.lab === "atwood") stepAtwood(step);
+      else if (state.lab === "stacked") stepStacked(step);
+      else if (state.lab === "incline") stepIncline(step);
+      else if (state.lab === "air") stepDrag(step);
+      else if (state.lab === "collision") stepCollision(step);
+      state.t += step;
       if (state.t > state.duration) state.t = state.duration;
-
+      refreshDynamics();
       pushDataPoint();
       updateAll();
+    }
+
+    function runFor(seconds, dt = 0.01) {
+      resetSimulation();
+      const steps = Math.round(seconds / dt);
+      for (let i = 0; i < steps; i++) stepSimulation(dt);
+      state.playing = false;
+      els.playPauseBtn.textContent = "Play｜播放";
+      return snapshot();
+    }
+
+    function snapshot() {
+      return {
+        lab: state.lab, t: state.t, s: state.s, y: state.y, v: state.v, a: state.a,
+        v2: state.v2, a2: state.a2, s2: state.s2,
+        contact: state.contact, tension: state.tension, friction: state.friction,
+        stuck: state.stuck, slipping: state.slipping, bounceCount: state.bounceCount,
+        ke: kineticEnergy(), pe: potentialEnergy(),
+        workFriction: state.workFriction, workApplied: state.workApplied, workDrag: state.workDrag,
+        collided: state.collided, impulse: state.impulse,
+        p: state.lab === "collision" ? state.m1 * state.v + state.m2 * state.v2 : null,
+        settled: state.settled
+      };
+    }
+
+    /* ---------- drawing ---------- */
+    function drawArrow(ctx, x1, y1, x2, y2, color, label) {
+      const head = 10;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      if (label) {
+        ctx.font = "italic 700 15px 'Times New Roman', Times, serif";
+        ctx.fillText(label, x2 + 6, y2 - 6);
+      }
+    }
+
+    function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    function label(ctx, text, x, y) {
+      ctx.fillStyle = "#334155";
+      ctx.font = "16px 'Times New Roman', Times, serif";
+      ctx.fillText(text, x, y);
+    }
+
+    function drawMotion() {
+      const canvas = els.motionCanvas;
+      const ctx = canvas.getContext("2d");
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+      if (state.lab === "horizontal" || (state.lab === "air" && state.airMode === "horizontal")) drawHorizontal(ctx, w, h);
+      else if (state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")) drawVertical(ctx, w, h);
+      else if (state.lab === "twobox" || state.lab === "connected") drawPair(ctx, w, h);
+      else if (state.lab === "atwood") drawAtwood(ctx, w, h);
+      else if (state.lab === "stacked") drawStacked(ctx, w, h);
+      else if (state.lab === "incline") drawIncline(ctx, w, h);
+      else if (state.lab === "collision") drawCollision(ctx, w, h);
+    }
+
+    function drawHorizontal(ctx, w, h) {
+      const groundY = h * 0.68;
+      const left = 46, right = w - 46;
+      const track = right - left;
+      const span = Math.max(8, Math.abs(state.s) * 1.2, state.distance * 1.15, 8);
+      const origin = state.s < 0 ? left + track * 0.45 : left;
+      const x = origin + (state.s / span) * track * (state.s < 0 ? 0.45 : 0.9);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(left, groundY); ctx.lineTo(right, groundY); ctx.stroke();
+      const cartW = 70, cartH = 38;
+      const cartX = Math.max(left, Math.min(right - cartW, x - cartW / 2));
+      const cartY = groundY - cartH;
+      ctx.fillStyle = "#2563eb"; ctx.strokeStyle = "#1e40af";
+      roundRect(ctx, cartX, cartY, cartW, cartH, 8, true, true);
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(cartX + 18, groundY + 2, 7, 0, Math.PI * 2); ctx.arc(cartX + cartW - 18, groundY + 2, 7, 0, Math.PI * 2); ctx.fill();
+      const cx = cartX + cartW / 2, cy = cartY + cartH / 2;
+      if (Math.abs(state.F) > 0.05) drawArrow(ctx, cx, cy - 52, cx + Math.sign(state.F) * Math.min(110, 24 + Math.abs(state.F) * 4), cy - 52, "#16a34a", "F");
+      if (Math.abs(state.friction) > 0.05) drawArrow(ctx, cx, cy - 82, cx + Math.sign(state.friction) * Math.min(110, 24 + Math.abs(state.friction) * 4), cy - 82, "#dc2626", state.stuck ? "fs" : "fk");
+      if (state.lab === "air" && Math.abs(state.v) > 0.05) {
+        const drag = -state.kDrag * state.v;
+        drawArrow(ctx, cx, cartY - 16, cx + Math.sign(drag) * Math.min(100, 20 + Math.abs(drag) * 8), cartY - 16, "#ea580c", "Fd");
+      }
+      if (Math.abs(state.v) > 0.05) drawArrow(ctx, cx, cartY - 8, cx + Math.sign(state.v) * Math.min(100, 20 + Math.abs(state.v) * 8), cartY - 8, "#7c3aed", "v");
+      label(ctx, `m = ${fmt(state.m, 1)} kg`, 18, 28);
+      label(ctx, `s = ${fmt(state.s, 2)} m`, 18, 50);
+      label(ctx, "Positive direction: right｜正方向：向右", 18, 74);
+    }
+
+    function drawVertical(ctx, w, h) {
+      const top = 28, groundY = h - 42, axisX = w * 0.62;
+      const maxH = Math.max(8, state.h * 1.2, state.y * 1.1);
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(36, groundY); ctx.lineTo(w - 36, groundY); ctx.stroke();
+      const objY = groundY - (state.y / maxH) * (groundY - top);
+      ctx.fillStyle = state.bounceCount > 0 ? "#ea580c" : "#2563eb";
+      ctx.beginPath(); ctx.arc(axisX, objY, 16, 0, Math.PI * 2); ctx.fill();
+      drawArrow(ctx, axisX + 28, objY - 4, axisX + 28, objY + 50, "#dc2626", "mg");
+      if (Math.abs(state.v) > 0.05) {
+        const dir = state.v >= 0 ? -1 : 1;
+        drawArrow(ctx, axisX - 32, objY, axisX - 32, objY + dir * Math.min(80, 18 + Math.abs(state.v) * 3), "#7c3aed", "v");
+      }
+      if (state.lab === "air" && Math.abs(state.v) > 0.05) {
+        const drag = -state.kDrag * state.v;
+        const dir = drag >= 0 ? -1 : 1;
+        drawArrow(ctx, axisX + 58, objY, axisX + 58, objY + dir * Math.min(70, 16 + Math.abs(drag) * 6), "#ea580c", "Fd");
+      }
+      label(ctx, `y = ${fmt(state.y, 2)} m`, 18, 28);
+      label(ctx, `e = ${fmt(state.e, 2)}`, 18, 50);
+      label(ctx, `bounces = ${state.bounceCount}`, 18, 72);
+      label(ctx, "Upward is positive｜向上為正", 18, 96);
+      label(ctx, "ground 地面", 42, groundY + 22);
+    }
+
+    function drawPair(ctx, w, h) {
+      const groundY = h * 0.7;
+      ctx.strokeStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(30, groundY); ctx.lineTo(w - 30, groundY); ctx.stroke();
+      const base = 120 + Math.max(-40, Math.min(160, state.s * 18));
+      const w1 = 70, w2 = 78, bh = 42;
+      const frontX = base;
+      const rearX = state.lab === "twobox" ? base + w1 : base - w2 - 54;
+      const x1 = frontX;
+      const x2 = state.lab === "twobox" ? rearX : rearX;
+      ctx.fillStyle = "#2563eb"; roundRect(ctx, x1, groundY - bh, w1, bh, 8, true, false);
+      ctx.fillStyle = "#7c3aed"; roundRect(ctx, x2, groundY - bh, w2, bh, 8, true, false);
+      ctx.fillStyle = "white"; ctx.font = "italic 16px 'Times New Roman', Times, serif";
+      ctx.fillText("m1", x1 + 24, groundY - 16); ctx.fillText("m2", x2 + 26, groundY - 16);
+      if (state.lab === "connected") {
+        ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x2 + w2, groundY - bh / 2); ctx.lineTo(x1, groundY - bh / 2); ctx.stroke();
+        label(ctx, `T = ${fmt(state.tension, 2)} N`, x2 + w2 + 4, groundY - bh - 8);
+      } else {
+        label(ctx, `contact = ${fmt(state.contact, 2)} N`, x1 + 10, groundY - bh - 10);
+      }
+      if (Math.abs(state.F) > 0.05) drawArrow(ctx, x1, groundY - bh - 28, x1 + Math.sign(state.F) * 70, groundY - bh - 28, "#16a34a", "F");
+      label(ctx, `a = ${fmt(state.a, 2)} m s⁻²`, 18, 28);
+      label(ctx, state.stuck ? "Static｜靜止" : "Moving together｜一起運動", 18, 52);
+    }
+
+    function drawAtwood(ctx, w, h) {
+      const cx = w * 0.5, top = 46;
+      ctx.strokeStyle = "#334155"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(cx, top, 22, Math.PI, 0); ctx.stroke();
+      const leftY = 120 + state.s * 28;
+      const rightY = 120 - state.s * 28;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - 22, top); ctx.lineTo(cx - 22, leftY); ctx.moveTo(cx + 22, top); ctx.lineTo(cx + 22, rightY); ctx.stroke();
+      ctx.fillStyle = "#2563eb"; roundRect(ctx, cx - 52, leftY, 60, 40, 8, true, false);
+      ctx.fillStyle = "#7c3aed"; roundRect(ctx, cx - 8, rightY, 60, 40, 8, true, false);
+      label(ctx, `m1 = ${fmt(state.m1, 1)} kg`, 18, 28);
+      label(ctx, `m2 = ${fmt(state.m2, 1)} kg`, 18, 50);
+      label(ctx, `T = ${fmt(state.tension, 2)} N`, 18, 72);
+      label(ctx, `a = ${fmt(state.a, 2)} m s⁻²`, 18, 94);
+      label(ctx, "Positive a: m1 descends｜正加速度：m1 下降", 18, 118);
+    }
+
+    function drawStacked(ctx, w, h) {
+      const groundY = h * 0.72;
+      ctx.strokeStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(30, groundY); ctx.lineTo(w - 30, groundY); ctx.stroke();
+      const botX = 90 + state.s2 * 22;
+      const topX = 108 + state.s * 22;
+      ctx.fillStyle = "#2563eb"; roundRect(ctx, botX, groundY - 40, 150, 40, 8, true, false);
+      ctx.fillStyle = "#ea580c"; roundRect(ctx, topX, groundY - 78, 80, 36, 8, true, false);
+      if (Math.abs(state.F) > 0.05) drawArrow(ctx, botX, groundY - 58, botX + Math.sign(state.F) * 64, groundY - 58, "#16a34a", "F");
+      label(ctx, state.slipping ? "Slipping｜相對滑動" : "No slip｜無相對滑動", 18, 28);
+      label(ctx, `a top = ${fmt(state.a, 2)} m s⁻²`, 18, 52);
+      label(ctx, `a bottom = ${fmt(state.a2, 2)} m s⁻²`, 18, 74);
+      label(ctx, "Smooth table｜光滑桌面", 18, 98);
+    }
+
+    function drawIncline(ctx, w, h) {
+      const th = rad(state.theta);
+      const x0 = 70, y0 = h - 48;
+      const length = Math.min(w - 140, 420);
+      const x1 = x0 + length * Math.cos(th);
+      const y1 = y0 - length * Math.sin(th);
+      ctx.strokeStyle = "#334155"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + length, y0); ctx.stroke();
+      const along = 0.35 + Math.max(-0.2, Math.min(0.5, state.s / 12));
+      const bx = x0 + length * along * Math.cos(th);
+      const by = y0 - length * along * Math.sin(th);
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(-th);
+      ctx.fillStyle = "#2563eb";
+      roundRect(ctx, -28, -36, 56, 32, 6, true, false);
+      ctx.restore();
+
+      const cx = bx, cy = by - 18;
+      drawArrow(ctx, cx, cy, cx, cy + 70, "#16a34a", "mg");
+      const par = 70 * Math.sin(th);
+      const perp = 70 * Math.cos(th);
+      if (state.wrongResolve) {
+        drawArrow(ctx, cx, cy, cx - par * Math.cos(th), cy + par * Math.sin(th), "#dc2626", "wrong");
+        label(ctx, "Wrong: mg cosθ drawn along the slope｜錯誤：把 mg cosθ 畫成沿斜面", 18, h - 18);
+      } else {
+        drawArrow(ctx, cx, cy, cx - par * Math.cos(th), cy + par * Math.sin(th), "#ea580c", "mg sinθ");
+        drawArrow(ctx, cx, cy, cx + perp * Math.sin(th), cy + perp * Math.cos(th), "#7c3aed", "mg cosθ");
+      }
+      if (state.rotatedAxes) {
+        drawArrow(ctx, cx, cy, cx + 70 * Math.cos(th), cy - 70 * Math.sin(th), "#0f172a", "x up slope");
+        drawArrow(ctx, cx, cy, cx - 54 * Math.sin(th), cy - 54 * Math.cos(th), "#0f172a", "y");
+      }
+      label(ctx, `θ = ${fmt(state.theta, 0)}°`, 18, 28);
+      label(ctx, `mg sinθ = ${fmt(state.m * state.g * Math.sin(th), 2)} N`, 18, 50);
+      label(ctx, `mg cosθ = ${fmt(state.m * state.g * Math.cos(th), 2)} N`, 18, 72);
+      label(ctx, "Positive direction: up the slope｜向上為正", 18, 96);
+    }
+
+    function drawCollision(ctx, w, h) {
+      const groundY = h * 0.68;
+      ctx.strokeStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(30, groundY); ctx.lineTo(w - 30, groundY); ctx.stroke();
+      const scale = 46;
+      const x1 = 70 + state.x1 * scale;
+      const x2 = 70 + state.x2 * scale;
+      ctx.fillStyle = "#2563eb"; roundRect(ctx, x1, groundY - 40, 64, 40, 8, true, false);
+      ctx.fillStyle = "#7c3aed"; roundRect(ctx, x2, groundY - 40, 64, 40, 8, true, false);
+      label(ctx, `v1 = ${fmt(state.v, 2)} m s⁻¹`, 18, 28);
+      label(ctx, `v2 = ${fmt(state.v2, 2)} m s⁻¹`, 18, 50);
+      label(ctx, state.collided ? "After collision｜碰撞後" : "Before collision｜碰撞前", 18, 74);
+      label(ctx, "Positive direction: right｜向右為正", 18, 98);
+    }
+
+    function graphSpec(type) {
+      const verticalish = state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical") || state.lab === "incline";
+      if (type === "v-t") return { x: "t", y: "v", xLabel: "t / s", yLabel: "v / m s⁻¹", title: "v-t graph｜速度-時間圖" };
+      if (type === "a-t") return { x: "t", y: "a", xLabel: "t / s", yLabel: "a / m s⁻²", title: "a-t graph｜加速度-時間圖" };
+      if (type === "v2-s") return { x: "distance", y: "v2", xLabel: "distance / m", yLabel: "v² / m² s⁻²", title: "v²-distance graph｜速度平方-距離圖" };
+      if (type === "s-t2") return { x: "t2", y: "s", xLabel: "t² / s²", yLabel: verticalish ? "displacement / m" : "s / m", title: "s-t² graph｜位移-時間平方圖" };
+      if (type === "E-t") return { x: "t", y: state.lab === "collision" ? "ke" : "mech", xLabel: "t / s", yLabel: "E / J", title: "Energy-time graph｜能量-時間圖" };
+      if (type === "p-t") return { x: "t", y: "p", xLabel: "t / s", yLabel: "p / kg m s⁻¹", title: "p-t graph｜動量-時間圖" };
+      if (type === "F-t") return { x: "t", y: "force", xLabel: "t / s", yLabel: "F / N", title: "Collision force-time graph｜碰撞力-時間圖" };
+      return { x: "t", y: "s", xLabel: "t / s", yLabel: "s / m", title: "s-t graph｜位移-時間圖" };
+    }
+
+    function drawGraph() {
+      const canvas = els.graphCanvas;
+      const ctx = canvas.getContext("2d");
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+      const padL = 78, padR = 18, padT = 28, padB = 46;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const spec = graphSpec(els.graphSelect.value);
+      const xs = state.data.map(d => d[spec.x]);
+      const ys = state.data.map(d => d[spec.y]);
+      const xMin = 0;
+      let xMax = Math.max(...xs, 1);
+      let yMin = Math.min(...ys, 0);
+      let yMax = Math.max(...ys, 0);
+      if (Math.abs(yMax - yMin) < 1e-6) { yMax += 1; yMin -= 1; }
+      xMax *= 1.06;
+      const yPad = (yMax - yMin) * 0.08;
+      yMax += yPad;
+      if (yMin < 0) yMin -= yPad;
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 16px 'Times New Roman', Times, serif";
+      ctx.fillText(spec.title, padL, 18);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "italic 14px 'Times New Roman', Times, serif";
+      ctx.fillText(spec.yLabel, 8, 16);
+
+      function mapX(x) { return padL + ((x - xMin) / (xMax - xMin)) * plotW; }
+      function mapY(y) { return padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH; }
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const gx = padL + (i / 5) * plotW;
+        ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + plotH); ctx.stroke();
+        const gy = padT + (i / 5) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
+      }
+
+      const y0 = mapY(0);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(padL, y0);
+      ctx.lineTo(padL + plotW, y0);
+      ctx.stroke();
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "italic 15px 'Times New Roman', Times, serif";
+      ctx.fillText(spec.xLabel, padL + plotW - 78, h - 12);
+
+      ctx.font = "14px 'Times New Roman', Times, serif";
+      ctx.fillText("0", padL - 8, padT + plotH + 16);
+      ctx.fillText(fmt(xMax, 1), padL + plotW - 28, padT + plotH + 16);
+      ctx.fillText(fmt(yMax, 1), padL - 52, padT + 10);
+      ctx.fillText(fmt(yMin, 1), padL - 52, padT + plotH);
+
+      if (state.data.length > 1) {
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        state.data.forEach((d, i) => {
+          const px = mapX(d[spec.x]);
+          const py = mapY(d[spec.y]);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+      updateGraphMeaning(els.graphSelect.value);
+    }
+
+    function updateGraphMeaning(type) {
+      const meanings = {
+        "s-t": "Gradient of an s-t graph is velocity. 位移-時間圖的斜率是速度。",
+        "v-t": "Gradient of a v-t graph is acceleration. Area is displacement. 速度-時間圖的斜率是加速度，面積是位移。",
+        "a-t": "Area under an a-t graph is the change in velocity. 加速度-時間圖下的面積是速度改變。",
+        "v2-s": "The horizontal axis is distance travelled, starting at 0. 橫軸是由 0 開始的路程。",
+        "s-t2": "If u = 0 and a is constant, s is proportional to t². 若初速度為零且加速度恆定，位移與時間平方成正比。",
+        "E-t": "Mechanical energy falls when friction or drag does negative work. 摩擦或阻力作負功時，機械能下降。",
+        "p-t": "Total momentum stays constant if no external impulse acts. 若無外來衝量，總動量保持不變。",
+        "F-t": "The area under the collision force-time graph equals the impulse. 碰撞力-時間圖下的面積等於衝量。"
+      };
+      els.graphMeaning.textContent = meanings[type] || "";
+      els.graphHint.textContent = (meanings[type] || "").split("。")[0];
+    }
+
+    function bar(name, value, max, color) {
+      const width = max > 0 ? Math.max(0, Math.min(100, Math.abs(value) / max * 100)) : 0;
+      return `<div class="bar-row"><div>${name}</div><div class="bar-track"><div class="bar-fill" style="width:${width}%;background:${color}"></div></div><div class="num">${fmt(value, 2)} J</div></div>`;
+    }
+
+    function updateEnergyBars() {
+      const ke = kineticEnergy();
+      const pe = potentialEnergy();
+      const lostFriction = Math.max(0, -state.workFriction);
+      const lostDrag = Math.max(0, -state.workDrag);
+      const max = Math.max(1, ke + pe, Math.abs(ke), Math.abs(pe), lostFriction, lostDrag, state.keBefore || 0);
+      els.energyBars.innerHTML =
+        bar("Kinetic energy <span class='math'>E</span><sub class='roman'>k</sub>", ke, max, "#2563eb") +
+        bar("Potential energy <span class='math'>E</span><sub class='roman'>p</sub>", pe, max, "#16a34a") +
+        bar("Mechanical energy", ke + pe, max, "#7c3aed") +
+        bar("Work against friction", lostFriction, max, "#ea580c") +
+        bar("Work against drag", lostDrag, max, "#dc2626");
+    }
+
+    function row(name, value) {
+      return `<tr><td>${name}</td><td>${value}</td></tr>`;
+    }
+
+    function updateVerification() {
+      let html = "";
+      if (state.lab === "horizontal") {
+        const f = horizontalForces(state.v, state.F, state.m, state.muS, state.muK, state.g);
+        html += row("Weight <span class='math'>mg</span>", valueHTML(f.N, "N"));
+        html += row("Max static friction <span class='math'>f</span><sub class='roman'>s,max</sub>", valueHTML(f.fsMax, "N"));
+        html += row("Kinetic friction <span class='math'>f</span><sub class='roman'>k</sub>", valueHTML(f.fk, "N"));
+        html += row("Actual friction", valueHTML(f.friction, "N"));
+        html += row("Resultant force <span class='math'>F</span><sub class='roman'>net</sub>", valueHTML(f.net, "N"));
+        html += row("Acceleration <span class='math'>a</span>", valueHTML(f.a, "m s<sup>−2</sup>"));
+        els.forceSummary.innerHTML = `<span class="math">F</span><sub class="roman">net</sub> = <span class="num">${fmt(f.net, 2)}</span> <span class="unit">N</span>, <span class="math">a</span> = <span class="num">${fmt(f.a, 2)}</span> <span class="unit">m s<sup>−2</sup></span>`;
+      } else if (state.lab === "vertical") {
+        html += row("Height <span class='math'>y</span>", valueHTML(state.y, "m"));
+        html += row("Acceleration <span class='math'>a</span>", valueHTML(state.a, "m s<sup>−2</sup>"));
+        html += row("Coefficient of restitution <span class='math'>e</span>", `<span class="num">${fmt(state.e, 2)}</span>`);
+        html += row("Bounces", `<span class="num">${state.bounceCount}</span>`);
+        els.forceSummary.innerHTML = `<span class="math">a</span> = −<span class="math">g</span> = <span class="num">${fmt(state.a, 2)}</span> <span class="unit">m s<sup>−2</sup></span>`;
+      } else if (state.lab === "twobox" || state.lab === "connected") {
+        const model = pairModel(state.lab);
+        html += row("Acceleration <span class='math'>a</span>", valueHTML(model.a, "m s<sup>−2</sup>"));
+        if (state.lab === "twobox") html += row("Contact force", valueHTML(model.contact, "N"));
+        else html += row("Tension <span class='math'>T</span>", valueHTML(model.tension, "N"));
+        html += row("Friction on m1", valueHTML(model.friction, "N"));
+        html += row("Friction on m2", valueHTML(model.friction2, "N"));
+        els.forceSummary.innerHTML = `<span class="math">a</span> = <span class="num">${fmt(model.a, 2)}</span> <span class="unit">m s<sup>−2</sup></span>`;
+      } else if (state.lab === "atwood") {
+        const model = atwoodModel();
+        html += row("Acceleration of m1", valueHTML(model.a, "m s<sup>−2</sup>"));
+        html += row("Tension <span class='math'>T</span>", valueHTML(model.T, "N"));
+        els.forceSummary.innerHTML = `<span class="math">a</span> = <span class="num">${fmt(model.a, 2)}</span> <span class="unit">m s<sup>−2</sup></span>, <span class="math">T</span> = <span class="num">${fmt(model.T, 2)}</span> <span class="unit">N</span>`;
+      } else if (state.lab === "stacked") {
+        const model = stackedModel();
+        html += row("No-slip limit <span class='math'>F</span>", valueHTML(model.fLimit, "N"));
+        html += row("Friction on top block", valueHTML(model.friction, "N"));
+        html += row("Top acceleration", valueHTML(model.a1, "m s<sup>−2</sup>"));
+        html += row("Bottom acceleration", valueHTML(model.a2, "m s<sup>−2</sup>"));
+        els.forceSummary.innerHTML = model.slipping ? "Slipping｜相對滑動" : "No slip｜無相對滑動";
+      } else if (state.lab === "incline") {
+        const f = inclineForces();
+        html += row("<span class='math'>mg</span> sin<span class='math'>θ</span>", valueHTML(f.weightPar, "N"));
+        html += row("Normal reaction <span class='math'>R</span>", valueHTML(f.N, "N"));
+        html += row("Friction", valueHTML(f.friction, "N"));
+        html += row("Acceleration", valueHTML(f.a, "m s<sup>−2</sup>"));
+        html += row("Loss of mechanical energy", valueHTML(Math.max(0, -(kineticEnergy() + potentialEnergy() - (0.5 * state.m * state.u * state.u + state.m * state.g * state.h))), "J"));
+        html += row("Work done against friction", valueHTML(Math.max(0, -state.workFriction), "J"));
+        els.forceSummary.innerHTML = `<span class="math">a</span> = <span class="num">${fmt(f.a, 2)}</span> <span class="unit">m s<sup>−2</sup></span>`;
+      } else if (state.lab === "air") {
+        html += row("Drag <span class='math'>F</span><sub class='roman'>d</sub> = −<span class='math'>kv</span>", valueHTML(-state.kDrag * state.v, "N"));
+        html += row("Acceleration", valueHTML(state.a, "m s<sup>−2</sup>"));
+        const vTerm = state.airMode === "vertical" ? state.m * state.g / Math.max(state.kDrag, 1e-6) : state.F / Math.max(state.kDrag, 1e-6);
+        html += row("Terminal speed", valueHTML(vTerm, "m s<sup>−1</sup>"));
+        els.forceSummary.innerHTML = `<span class="math">a</span> = <span class="num">${fmt(state.a, 2)}</span> <span class="unit">m s<sup>−2</sup></span>`;
+      } else if (state.lab === "collision") {
+        const p = state.m1 * state.v + state.m2 * state.v2;
+        const ke = kineticEnergy();
+        html += row("Total momentum", valueHTML(p, "kg m s<sup>−1</sup>"));
+        html += row("Momentum before", valueHTML(state.pBefore, "kg m s<sup>−1</sup>"));
+        html += row("Kinetic energy", valueHTML(ke, "J"));
+        html += row("Kinetic energy before", valueHTML(state.keBefore, "J"));
+        html += row("Impulse on cart 1", valueHTML(state.collided ? state.impulse : 0, "N s"));
+        els.forceSummary.innerHTML = `<span class="math">p</span> = <span class="num">${fmt(p, 2)}</span> <span class="unit">kg m s<sup>−1</sup></span>`;
+      }
+      html += row("Time <span class='math'>t</span>", valueHTML(state.t, "s"));
+      els.verifyTable.innerHTML = html;
+    }
+
+    function updateEquations() {
+      const blocks = {
+        horizontal: `
+          <h3>Horizontal force model｜水平力學模型</h3>
+          <div class="equation"><span class="math">R</span> = <span class="math">mg</span></div>
+          <div class="equation"><span class="math">f</span><sub class="roman">s,max</sub> = <span class="math">μ</span><sub class="roman">s</sub><span class="math">R</span></div>
+          <div class="equation"><span class="math">f</span><sub class="roman">k</sub> = <span class="math">μ</span><sub class="roman">k</sub><span class="math">R</span></div>
+          <div class="equation"><span class="math">F</span><sub class="roman">net</sub> = <span class="math">ma</span></div>
+          <p>Positive direction is to the right. Friction opposes velocity, or the applied force when the cart is at rest. 向右為正。摩擦力與速度相反；靜止時則與推力相反。</p>`,
+        vertical: `
+          <h3>Vertical motion with bounce｜有反彈的垂直運動</h3>
+          <div class="equation"><span class="roman">Upward is positive｜向上為正</span></div>
+          <div class="equation"><span class="math">a</span> = −<span class="math">g</span></div>
+          <div class="equation"><span class="math">v</span> = <span class="math">u</span> − <span class="math">gt</span></div>
+          <div class="equation"><span class="math">v</span><sub class="roman">after</sub> = −<span class="math">e v</span><sub class="roman">before</sub></div>
+          <p>Rebound speed equals <span class="math">e</span> times impact speed. If the ball is dropped from rest, rebound height equals <span class="math">e</span><sup>2</sup> times the drop height. 反彈速率等於 e 乘落地速率。由靜止跌下時，反彈高度等於 e² 乘下跌高度。</p>`,
+        twobox: `
+          <h3>Two boxes｜兩盒互推</h3>
+          <div class="equation"><span class="math">F</span> − <span class="math">f</span><sub class="roman">1</sub> − <span class="math">f</span><sub class="roman">2</sub> = (<span class="math">m</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub>)<span class="math">a</span></div>
+          <div class="equation">For <span class="math">m</span><sub class="roman">2</sub>: contact − <span class="math">f</span><sub class="roman">2</sub> = <span class="math">m</span><sub class="roman">2</sub><span class="math">a</span></div>
+          <p>View: ${state.analyse}. Contact force cancels for the whole system. 接觸力對整體互相抵消。</p>`,
+        connected: `
+          <h3>Connected objects｜連接體</h3>
+          <div class="equation"><span class="math">F</span> − <span class="math">f</span><sub class="roman">1</sub> − <span class="math">f</span><sub class="roman">2</sub> = (<span class="math">m</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub>)<span class="math">a</span></div>
+          <div class="equation"><span class="math">T</span> − <span class="math">f</span><sub class="roman">2</sub> = <span class="math">m</span><sub class="roman">2</sub><span class="math">a</span></div>`,
+        atwood: `
+          <h3>Atwood machine｜阿特伍德機</h3>
+          <div class="equation"><span class="math">a</span> = (<span class="math">m</span><sub class="roman">1</sub> − <span class="math">m</span><sub class="roman">2</sub>)<span class="math">g</span> / (<span class="math">m</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub>)</div>
+          <div class="equation"><span class="math">T</span> = <span class="num">2</span><span class="math">m</span><sub class="roman">1</sub><span class="math">m</span><sub class="roman">2</sub><span class="math">g</span> / (<span class="math">m</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub>)</div>
+          <p>Positive acceleration means m1 descends. 正加速度表示 m1 下降。</p>`,
+        stacked: `
+          <h3>Stacked blocks｜疊放物體</h3>
+          <p>Top mass <span class="math">m</span><sub class="roman">1</sub>, bottom mass <span class="math">m</span><sub class="roman">2</sub>, smooth table, force on the bottom block.</p>
+          <div class="equation">No slip if <span class="math">F</span> ≤ <span class="math">μ</span><sub class="roman">s</sub>(<span class="math">m</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub>)<span class="math">g</span></div>
+          <div class="equation">Together: <span class="math">a</span> = <span class="math">F</span> / (<span class="math">m</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub>), <span class="math">f</span> = <span class="math">m</span><sub class="roman">1</sub><span class="math">a</span></div>
+          <div class="equation">Slip: <span class="math">a</span><sub class="roman">1</sub> = <span class="math">μ</span><sub class="roman">k</sub><span class="math">g</span>, <span class="math">a</span><sub class="roman">2</sub> = (<span class="math">F</span> − <span class="math">μ</span><sub class="roman">k</sub><span class="math">m</span><sub class="roman">1</sub><span class="math">g</span>) / <span class="math">m</span><sub class="roman">2</sub></div>`,
+        incline: `
+          <h3>Inclined plane｜斜面</h3>
+          <div class="equation"><span class="roman">Positive direction: up the slope｜沿斜面向上為正</span></div>
+          <div class="equation"><span class="math">R</span> = <span class="math">mg</span> cos<span class="math">θ</span></div>
+          <div class="equation">Component down the slope = <span class="math">mg</span> sin<span class="math">θ</span></div>
+          <div class="equation">Sliding down with kinetic friction: <span class="math">a</span> = <span class="math">g</span>(sin<span class="math">θ</span> − <span class="math">μ</span><sub class="roman">k</sub> cos<span class="math">θ</span>)</div>
+          <div class="equation">No friction: <span class="math">a</span> = <span class="math">g</span> sin<span class="math">θ</span></div>`,
+        air: `
+          <h3>Linear air resistance｜線性空氣阻力</h3>
+          <div class="equation"><span class="math">F</span><sub class="roman">d</sub> = −<span class="math">kv</span></div>
+          <div class="equation">Acceleration is not constant, so SUVAT is not valid. 加速度不恆定，等加速度公式不適用。</div>`,
+        collision: `
+          <h3>One-dimensional collision｜一維碰撞</h3>
+          <div class="equation"><span class="math">m</span><sub class="roman">1</sub><span class="math">u</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub><span class="math">u</span><sub class="roman">2</sub> = <span class="math">m</span><sub class="roman">1</sub><span class="math">v</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub><span class="math">v</span><sub class="roman">2</sub></div>
+          <div class="equation"><span class="math">e</span> = (<span class="math">v</span><sub class="roman">2</sub> − <span class="math">v</span><sub class="roman">1</sub>) / (<span class="math">u</span><sub class="roman">1</sub> − <span class="math">u</span><sub class="roman">2</sub>)</div>
+          <p>Kinetic energy is conserved only when <span class="math">e</span> = 1. 只有 e = 1 時動能守恆。</p>`
+      };
+      els.equationBlock.innerHTML = blocks[state.lab];
+      els.suvatNote.textContent = (state.lab === "air" || state.lab === "collision")
+        ? "Acceleration is not constant throughout this lab. 這個實驗中加速度並非全程恆定。"
+        : "Use these only while acceleration is constant. 只在加速度恆定期間使用。";
+    }
+
+    function updateModeUI() {
+      els.labBadge.textContent = els.labSelect.options[els.labSelect.selectedIndex].text;
+      els.inclineTools.classList.toggle("hide", state.lab !== "incline");
+      els.systemTools.classList.toggle("hide", !(state.lab === "twobox" || state.lab === "connected"));
+      els.sName.innerHTML = state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")
+        ? 'height 高度 <span class="math">y</span>'
+        : 'displacement 位移 <span class="math">s</span>';
+      const lens = {
+        horizontal: ["Force Lens｜力的角度", "Look at the resultant force first. 先睇合力。", "Static friction returns after the cart stops if the applied force is small enough. 車停下後，若推力夠細，靜摩擦力會重新作用。"],
+        vertical: ["Gravity Lens｜重力角度", "Upward is positive, so free-fall acceleration is −g. 向上為正，自由落體加速度為 −g。", "At the ground, velocity reverses and its magnitude is multiplied by e. 落地時速度反向，大小乘以 e。"],
+        twobox: ["System Lens｜系統角度", "Use the whole system for acceleration, then isolate one box for the contact force. 先用整體求加速度，再隔離一盒求接觸力。", ""],
+        connected: ["System Lens｜系統角度", "The string gives the same acceleration while it is taut. 繩拉緊時，兩物體加速度相同。", ""],
+        atwood: ["Pulley Lens｜滑輪角度", "Tension is not equal to either weight unless the acceleration is zero. 除非加速度為零，否則張力不等於任何一個重量。", ""],
+        stacked: ["Friction Lens｜摩擦角度", "Static friction on the top block adjusts up to its maximum. 上面木塊的靜摩擦力會自行調整，直至最大值。", "No-slip condition for this setup: F ≤ μs (m1 + m2) g. 此裝置的無滑動條件：F ≤ μs (m1 + m2) g。"],
+        incline: ["Component Lens｜分力角度", "Resolve weight parallel and perpendicular to the slope. 把重量分解為沿斜面和垂直斜面。", "Positive direction is up the slope. 沿斜面向上為正。"],
+        air: ["Drag Lens｜阻力角度", "Drag grows with speed, so acceleration changes. 阻力隨速率增加，所以加速度改變。", ""],
+        collision: ["Momentum Lens｜動量角度", "Momentum is conserved in the collision. Kinetic energy is conserved only if e = 1. 碰撞中動量守恆。只有 e = 1 時動能守恆。", "The force-time pulse is a classroom model whose area equals the impulse. 力-時間脈衝是課堂模型，其面積等於衝量。"]
+      };
+      const item = lens[state.lab];
+      els.lensTitle.textContent = item[0];
+      els.lensText.textContent = item[1];
+      els.lensExtra.textContent = item[2];
+      els.limitationsList.innerHTML = limitationsForLab().map(x => `<li>${x}</li>`).join("");
+      updateEquations();
+      updateCompare();
+    }
+
+    function limitationsForLab() {
+      const common = ["Numbers use SI units written as m s⁻¹ and m s⁻². 單位寫成 m s⁻¹ 同 m s⁻²。"];
+      const map = {
+        horizontal: ["g is taken from the gravity slider, default 9.8 m s⁻².", "Kinetic friction cannot reverse the cart by itself. After stopping, static friction is checked again."],
+        vertical: ["Air resistance is ignored in this lab.", "The bounce is instantaneous.", "If the rebound speed is below 0.12 m s⁻¹, the ball is treated as settled."],
+        twobox: ["The boxes stay in contact while being pushed.", "If the system is at rest and F is larger than the friction on m1, the extra force is passed on as the contact force."],
+        connected: ["The string is light and does not stretch.", "If the calculated tension would be negative, the string is treated as slack."],
+        atwood: ["The pulley is light and smooth.", "The string does not slip."],
+        stacked: ["The table is smooth.", "Friction acts only between the two blocks."],
+        incline: ["The slope is straight.", "The block stops if it reaches the bottom of the modelled slope."],
+        air: ["Drag is linear: Fd = −kv.", "No surface friction is included in the air-resistance lab."],
+        collision: ["The track is smooth, so momentum is conserved.", "The displayed collision force is a half-sine pulse with the correct impulse, not a measured force."]
+      };
+      return common.concat(map[state.lab] || []);
+    }
+
+    function updateCompare() {
+      if (state.lab === "incline") {
+        const drop = state.h - state.y;
+        const speed2 = state.u * state.u + 2 * state.a * state.s;
+        els.compareDetail.innerHTML = `<p>Force method and energy method describe the same motion. Height change so far: <span class="num">${fmt(drop, 2)}</span> m. 力的方法同能量方法描述同一運動。</p>
+          <div class="equation">Loss of mechanical energy = work done against friction</div>`;
+      } else if (state.lab === "collision") {
+        els.compareDetail.innerHTML = `<p>Use momentum for the collision, and energy only to check whether the collision is elastic. 碰撞用動量；能量只用來判斷是否彈性碰撞。</p>`;
+      } else if (state.lab === "air") {
+        els.compareDetail.innerHTML = `<p>The force method still gives acceleration at each instant. SUVAT does not, because acceleration changes. 力的方法仍可求每一刻的加速度。等加速度公式則不可用。</p>`;
+      } else {
+        els.compareDetail.innerHTML = `<p>Force gives acceleration. Energy gives speed or height. Momentum is the best tool for a collision. 力求加速度；能量求速率或高度；動量最適合碰撞。</p>`;
+      }
+    }
+
+    function updateValues() {
+      els.timeValue.innerHTML = valueHTML(state.t, "s");
+      const shownS = (state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")) ? state.y : state.s;
+      els.sValue.innerHTML = valueHTML(shownS, "m");
+      els.vValue.innerHTML = valueHTML(state.v, "m s<sup>−1</sup>");
+      els.aValue.innerHTML = valueHTML(state.a, "m s<sup>−2</sup>");
+      if (state.stuck) {
+        els.motionStatus.textContent = "Static｜靜止";
+        els.motionStatus.className = "status-pill orange";
+      } else if (state.lab === "stacked" && state.slipping) {
+        els.motionStatus.textContent = "Slipping｜滑動";
+        els.motionStatus.className = "status-pill red";
+      } else if (Math.abs(state.a) < 0.02) {
+        els.motionStatus.textContent = "Constant v｜等速";
+        els.motionStatus.className = "status-pill green";
+      } else {
+        els.motionStatus.textContent = "Accelerating｜加速";
+        els.motionStatus.className = "status-pill green";
+      }
     }
 
     function updateAll() {
@@ -1344,577 +1974,92 @@
       drawMotion();
       drawGraph();
       updateVerification();
-    }
-
-    function updateValues() {
-      els.timeValue.textContent = `${fmt(state.t, 2)} s`;
-
-      if (state.mode === "horizontal") {
-        els.sValue.textContent = `${fmt(state.s, 2)} m`;
-      } else {
-        els.sValue.textContent = `${fmt(state.s, 2)} m`;
-      }
-
-      els.vValue.textContent = `${fmt(state.v, 2)} m/s`;
-      els.aValue.textContent = `${fmt(state.a, 2)} m/s²`;
-
-      if (state.mode === "horizontal") {
-        if (state.stuck) {
-          els.motionStatus.textContent = "Static｜靜止";
-          els.motionStatus.className = "status-pill orange";
-        } else if (Math.abs(state.a) < 0.005) {
-          els.motionStatus.textContent = "Constant v｜等速";
-          els.motionStatus.className = "status-pill green";
-        } else {
-          els.motionStatus.textContent = "Accelerating｜加速";
-          els.motionStatus.className = "status-pill green";
-        }
-      } else {
-        if (state.landed) {
-          els.motionStatus.textContent = "Landed｜已落地";
-          els.motionStatus.className = "status-pill orange";
-        } else if (state.v > 0) {
-          els.motionStatus.textContent = "Moving up｜向上";
-          els.motionStatus.className = "status-pill green";
-        } else {
-          els.motionStatus.textContent = "Falling｜下跌";
-          els.motionStatus.className = "status-pill red";
-        }
-      }
-    }
-
-    function drawArrow(ctx, x1, y1, x2, y2, color, label) {
-      const headLength = 10;
-      const angle = Math.atan2(y2 - y1, x2 - x1);
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(x2, y2);
-      ctx.lineTo(
-        x2 - headLength * Math.cos(angle - Math.PI / 6),
-        y2 - headLength * Math.sin(angle - Math.PI / 6)
-      );
-      ctx.lineTo(
-        x2 - headLength * Math.cos(angle + Math.PI / 6),
-        y2 - headLength * Math.sin(angle + Math.PI / 6)
-      );
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.font = "700 13px system-ui";
-      ctx.fillText(label, x2 + 8, y2 - 8);
-    }
-
-    function drawMotion() {
-      if (state.mode === "horizontal") drawHorizontalMotion();
-      else drawVerticalMotion();
-    }
-
-    function drawHorizontalMotion() {
-      const canvas = els.motionCanvas;
-      const ctx = canvas.getContext("2d");
-      const rect = canvas.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
-
-      ctx.clearRect(0, 0, w, h);
-
-      const groundY = h * 0.68;
-      const leftPad = 50;
-      const rightPad = 50;
-      const trackW = w - leftPad - rightPad;
-      const maxS = Math.max(10, estimateMaxHorizontalDisplacement());
-      const x = leftPad + Math.min(trackW, (state.s / maxS) * trackW);
-
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(leftPad, groundY);
-      ctx.lineTo(w - rightPad, groundY);
-      ctx.stroke();
-
-      ctx.fillStyle = "#64748b";
-      ctx.font = "700 12px system-ui";
-      ctx.fillText("0 m", leftPad - 8, groundY + 24);
-      ctx.fillText(`${fmt(maxS, 1)} m`, w - rightPad - 35, groundY + 24);
-
-      for (let i = 0; i < state.data.length; i += Math.max(1, Math.floor(state.data.length / 50))) {
-        const d = state.data[i];
-        const dotX = leftPad + Math.min(trackW, (d.s / maxS) * trackW);
-        ctx.fillStyle = "rgba(37, 99, 235, 0.28)";
-        ctx.beginPath();
-        ctx.arc(dotX, groundY - 8, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const cartW = 70;
-      const cartH = 38;
-      const cartX = Math.max(leftPad, Math.min(w - rightPad - cartW, x - cartW / 2));
-      const cartY = groundY - cartH;
-
-      ctx.fillStyle = "#2563eb";
-      ctx.strokeStyle = "#1e40af";
-      ctx.lineWidth = 2;
-      roundRect(ctx, cartX, cartY, cartW, cartH, 8, true, true);
-
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(cartX + 18, groundY + 2, 7, 0, Math.PI * 2);
-      ctx.arc(cartX + cartW - 18, groundY + 2, 7, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "white";
-      ctx.font = "800 13px system-ui";
-      ctx.fillText("cart", cartX + 20, cartY + 24);
-
-      const forces = calculateHorizontalForces(state.v, state.movingStarted);
-      const centerX = cartX + cartW / 2;
-      const centerY = cartY + cartH / 2;
-
-      if (state.F > 0.05) {
-        const len = Math.min(110, 20 + state.F * 4);
-        drawArrow(ctx, centerX, centerY - 55, centerX + len, centerY - 55, "#16a34a", "F");
-      }
-
-      if (forces.friction > 0.05) {
-        const len = Math.min(110, 20 + forces.friction * 4);
-        const label = forces.frictionType === "static" ? "f_s" : "f_k";
-        drawArrow(ctx, centerX, centerY - 85, centerX - len, centerY - 85, "#dc2626", label);
-      }
-
-      if (Math.abs(state.v) > 0.05) {
-        const len = Math.min(100, 20 + Math.abs(state.v) * 8);
-        drawArrow(ctx, centerX, cartY - 12, centerX + len, cartY - 12, "#7c3aed", "v");
-      }
-
-      if (Math.abs(state.a) > 0.05) {
-        const len = Math.min(100, 20 + Math.abs(state.a) * 14);
-        drawArrow(ctx, centerX, groundY + 48, centerX + Math.sign(state.a) * len, groundY + 48, "#ea580c", "a");
-      }
-
-      ctx.fillStyle = "#334155";
-      ctx.font = "700 13px system-ui";
-      ctx.fillText(`m = ${fmt(state.m, 1)} kg`, 18, 28);
-      ctx.fillText(`μs = ${fmt(state.muS, 2)}, μk = ${fmt(state.muK, 2)}`, 18, 48);
-      ctx.fillText(`R = mg = ${fmt(forces.normal, 2)} N`, 18, 68);
-
-      if (state.stuck) {
-        ctx.fillStyle = "#9a3412";
-        ctx.font = "800 15px system-ui";
-        ctx.fillText("Static friction balances the push｜靜摩擦力平衡推力", 18, 95);
-      }
-    }
-
-    function drawVerticalMotion() {
-      const canvas = els.motionCanvas;
-      const ctx = canvas.getContext("2d");
-      const rect = canvas.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
-
-      ctx.clearRect(0, 0, w, h);
-
-      const topPad = 30;
-      const groundY = h - 45;
-      const towerX = w * 0.28;
-      const axisX = w * 0.72;
-      const maxH = Math.max(10, state.h * 1.15);
-
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(40, groundY);
-      ctx.lineTo(w - 40, groundY);
-      ctx.stroke();
-
-      ctx.fillStyle = "#64748b";
-      ctx.font = "700 12px system-ui";
-      ctx.fillText("ground 地面", 45, groundY + 24);
-
-      ctx.strokeStyle = "#94a3b8";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(towerX, topPad);
-      ctx.lineTo(towerX, groundY);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 1;
-      for (let i = 0; i <= 5; i++) {
-        const yy = groundY - (i / 5) * (groundY - topPad);
-        ctx.beginPath();
-        ctx.moveTo(towerX - 8, yy);
-        ctx.lineTo(towerX + 8, yy);
-        ctx.stroke();
-        ctx.fillStyle = "#64748b";
-        ctx.font = "700 11px system-ui";
-        ctx.fillText(`${fmt((i / 5) * maxH, 0)} m`, towerX - 48, yy + 4);
-      }
-
-      for (let i = 0; i < state.data.length; i += Math.max(1, Math.floor(state.data.length / 50))) {
-        const d = state.data[i];
-        const dotY = groundY - Math.max(0, d.y / maxH) * (groundY - topPad);
-        ctx.fillStyle = "rgba(37, 99, 235, 0.28)";
-        ctx.beginPath();
-        ctx.arc(axisX, dotY, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const objY = groundY - Math.max(0, state.y / maxH) * (groundY - topPad);
-      const objX = axisX;
-
-      ctx.fillStyle = "#2563eb";
-      ctx.strokeStyle = "#1e40af";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(objX, objY, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "white";
-      ctx.font = "800 12px system-ui";
-      ctx.fillText("m", objX - 4, objY + 4);
-
-      drawArrow(ctx, objX + 30, objY - 5, objX + 30, objY + 55, "#dc2626", "mg");
-
-      if (Math.abs(state.v) > 0.05 && !state.landed) {
-        const len = Math.min(90, 20 + Math.abs(state.v) * 4);
-        const dir = state.v >= 0 ? -1 : 1;
-        drawArrow(ctx, objX - 35, objY, objX - 35, objY + dir * len, "#7c3aed", "v");
-      }
-
-      if (!state.landed) {
-        drawArrow(ctx, objX + 60, objY - 5, objX + 60, objY + 55, "#ea580c", "a = -g");
-      }
-
-      ctx.fillStyle = "#334155";
-      ctx.font = "700 13px system-ui";
-      ctx.fillText(`height y = ${fmt(state.y, 2)} m`, 18, 28);
-      ctx.fillText(`u = ${fmt(state.u, 1)} m/s`, 18, 48);
-      ctx.fillText(`g = ${fmt(state.g, 1)} m/s²`, 18, 68);
-
-      ctx.fillStyle = "#64748b";
-      ctx.font = "700 13px system-ui";
-      ctx.fillText("Upward is positive｜向上為正", 18, 94);
-    }
-
-    function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
-      ctx.beginPath();
-      ctx.moveTo(x + radius, y);
-      ctx.lineTo(x + width - radius, y);
-      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-      ctx.lineTo(x + width, y + height - radius);
-      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-      ctx.lineTo(x + radius, y + height);
-      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-      ctx.lineTo(x, y + radius);
-      ctx.quadraticCurveTo(x, y, x + radius, y);
-      ctx.closePath();
-      if (fill) ctx.fill();
-      if (stroke) ctx.stroke();
-    }
-
-    function estimateMaxHorizontalDisplacement() {
-      let simT = 0;
-      let simS = 0;
-      let simV = state.u;
-      let moving = state.u > 0;
-      const dt = 0.05;
-
-      while (simT < state.duration) {
-        const f = calculateHorizontalForces(simV, moving);
-        if (!f.stuck) {
-          moving = true;
-          simS += simV * dt + 0.5 * f.a * dt * dt;
-          simV = Math.max(0, simV + f.a * dt);
-        }
-        simT += dt;
-      }
-
-      return Math.max(5, simS * 1.08, state.s * 1.08);
-    }
-
-    function drawGraph() {
-      const canvas = els.graphCanvas;
-      const ctx = canvas.getContext("2d");
-      const rect = canvas.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
-      ctx.clearRect(0, 0, w, h);
-
-      const padL = 58;
-      const padR = 20;
-      const padT = 28;
-      const padB = 48;
-      const plotW = w - padL - padR;
-      const plotH = h - padT - padB;
-
-      const graphType = els.graphSelect.value;
-      let xKey = "t";
-      let yKey = "s";
-      let xLabel = "t / s";
-      let yLabel = "s / m";
-      let title = "s-t graph｜位移-時間圖";
-
-      if (graphType === "v-t") {
-        xKey = "t";
-        yKey = "v";
-        xLabel = "t / s";
-        yLabel = "v / m s⁻¹";
-        title = "v-t graph｜速度-時間圖";
-      } else if (graphType === "a-t") {
-        xKey = "t";
-        yKey = "a";
-        xLabel = "t / s";
-        yLabel = "a / m s⁻²";
-        title = "a-t graph｜加速度-時間圖";
-      } else if (graphType === "v2-s") {
-        xKey = "s";
-        yKey = "v2";
-        xLabel = "s / m";
-        yLabel = "v² / m² s⁻²";
-        title = "v²-s graph｜速度平方-位移圖";
-      } else if (graphType === "s-t2") {
-        xKey = "t2";
-        yKey = "s";
-        xLabel = "t² / s²";
-        yLabel = "s / m";
-        title = "s-t² graph｜位移-時間平方圖";
-      }
-
-      const xs = state.data.map(d => d[xKey]);
-      const ys = state.data.map(d => d[yKey]);
-
-      let xMin = Math.min(...xs, 0);
-      let xMax = Math.max(...xs, 1);
-      let yMin = Math.min(...ys, 0);
-      let yMax = Math.max(...ys, 1);
-
-      if (graphType === "a-t") {
-        yMin = Math.min(yMin, state.mode === "vertical" ? -state.g - 1 : -1);
-        yMax = Math.max(yMax, 1);
-      }
-
-      if (graphType === "v2-s" && state.mode === "vertical") {
-        xMin = Math.min(...xs, -state.h);
-        xMax = Math.max(...xs, 0);
-      }
-
-      if (Math.abs(xMax - xMin) < 0.0001) {
-        xMax += 1;
-        xMin -= 0;
-      }
-
-      if (Math.abs(yMax - yMin) < 0.0001) {
-        yMax += 1;
-        yMin -= 1;
-      }
-
-      const xRange = xMax - xMin;
-      const yRange = yMax - yMin;
-      xMax += xRange * 0.08;
-      xMin -= xRange * 0.08;
-      yMax += yRange * 0.12;
-      yMin -= yRange * 0.12;
-
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "800 15px system-ui";
-      ctx.fillText(title, padL, 18);
-
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 1;
-
-      for (let i = 0; i <= 5; i++) {
-        const gx = padL + (i / 5) * plotW;
-        ctx.beginPath();
-        ctx.moveTo(gx, padT);
-        ctx.lineTo(gx, padT + plotH);
-        ctx.stroke();
-
-        const gy = padT + (i / 5) * plotH;
-        ctx.beginPath();
-        ctx.moveTo(padL, gy);
-        ctx.lineTo(padL + plotW, gy);
-        ctx.stroke();
-      }
-
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(padL, padT);
-      ctx.lineTo(padL, padT + plotH);
-      ctx.lineTo(padL + plotW, padT + plotH);
-      ctx.stroke();
-
-      ctx.fillStyle = "#64748b";
-      ctx.font = "700 12px system-ui";
-      ctx.fillText(xLabel, padL + plotW - 65, h - 14);
-      ctx.save();
-      ctx.translate(16, padT + 80);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText(yLabel, 0, 0);
-      ctx.restore();
-
-      ctx.fillText(fmt(xMin, 1), padL - 10, padT + plotH + 16);
-      ctx.fillText(fmt(xMax, 1), padL + plotW - 25, padT + plotH + 16);
-      ctx.fillText(fmt(yMax, 1), padL - 50, padT + 8);
-      ctx.fillText(fmt(yMin, 1), padL - 50, padT + plotH);
-
-      function mapX(x) {
-        return padL + ((x - xMin) / (xMax - xMin)) * plotW;
-      }
-
-      function mapY(y) {
-        return padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
-      }
-
-      if (state.data.length > 1) {
-        ctx.strokeStyle = "#2563eb";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        state.data.forEach((d, i) => {
-          const px = mapX(d[xKey]);
-          const py = mapY(d[yKey]);
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        });
-        ctx.stroke();
-
-        const last = state.data[state.data.length - 1];
-        ctx.fillStyle = "#dc2626";
-        ctx.beginPath();
-        ctx.arc(mapX(last[xKey]), mapY(last[yKey]), 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      updateGraphMeaning(graphType);
-    }
-
-    function updateGraphMeaning(graphType) {
-      const meanings = {
-        "s-t": "In an s-t graph, gradient represents velocity. 喺位移-時間圖入面，斜率代表速度。",
-        "v-t": "In a v-t graph, gradient represents acceleration and area represents displacement. 喺速度-時間圖入面，斜率代表加速度，面積代表位移。",
-        "a-t": "In an a-t graph, area represents change in velocity. 喺加速度-時間圖入面，面積代表速度改變。",
-        "v2-s": "For constant acceleration, v² = u² + 2as, so the gradient of v²-s graph is 2a. 等加速度時，v²-s 圖斜率係 2a。",
-        "s-t2": "If u = 0 and acceleration is constant, s = 1/2 at², so the gradient of s-t² graph is 1/2 a. 若初速度為零且等加速度，s-t² 圖斜率係 1/2 a。"
-      };
-      els.graphMeaning.textContent = meanings[graphType];
-      els.graphHint.textContent = meanings[graphType].split("。")[0];
-    }
-
-    function updateVerification() {
-      if (state.mode === "horizontal") {
-        const forces = calculateHorizontalForces(state.v, state.movingStarted);
-        els.weightCalc.textContent = `${fmt(forces.weight, 2)} N`;
-        els.normalCalc.textContent = `${fmt(forces.normal, 2)} N`;
-        els.staticCalc.textContent = `${fmt(forces.fStaticMax, 2)} N`;
-        els.kineticCalc.textContent = `${fmt(forces.fKinetic, 2)} N`;
-        els.actualFrictionCalc.textContent = `${fmt(forces.friction, 2)} N`;
-        els.netForceCalc.textContent = `${fmt(forces.net, 2)} N`;
-        els.accelCalc.textContent = `${fmt(forces.a, 2)} m/s²`;
-        els.forceSummary.innerHTML = `F<sub>net</sub> = ${fmt(forces.net, 2)} N, a = ${fmt(forces.a, 2)} m/s<sup>2</sup>`;
-      } else {
-        els.heightCalc.textContent = `${fmt(state.y, 2)} m`;
-        els.dyCalc.textContent = `${fmt(state.s, 2)} m`;
-        els.gCalc.textContent = `${fmt(state.g, 2)} m/s²`;
-        els.accelCalc.textContent = `${fmt(state.a, 2)} m/s²`;
-        els.forceSummary.innerHTML = `a = -g = ${fmt(-state.g, 2)} m/s<sup>2</sup>, y = ${fmt(state.y, 2)} m`;
-      }
+      updateEnergyBars();
     }
 
     function animationLoop(timestamp) {
       if (!state.lastFrame) state.lastFrame = timestamp;
       const elapsed = (timestamp - state.lastFrame) / 1000;
       state.lastFrame = timestamp;
-
       if (state.playing) {
-        const dt = Math.min(0.04, elapsed * state.speedFactor);
-        stepSimulation(dt);
+        let budget = Math.min(0.05, elapsed * state.speedFactor);
+        while (budget > 1e-4 && state.playing) {
+          const dt = Math.min(0.02, budget);
+          stepSimulation(dt);
+          budget -= dt;
+        }
       }
-
       requestAnimationFrame(animationLoop);
     }
 
-    els.motionTypeSelect.addEventListener("change", () => {
-      state.mode = els.motionTypeSelect.value;
+    function switchLab(lab) {
+      state.lab = lab;
+      els.labSelect.value = lab;
+      buildSliders();
       populatePresets();
-      const firstKey = Object.keys(presets[state.mode])[0];
-      els.presetSelect.value = firstKey;
-      applyPreset(firstKey);
-    });
+      populateGraphs();
+      const first = Object.keys(presets[lab])[0];
+      els.presetSelect.value = first;
+      applyPreset(first);
+    }
 
+    els.labSelect.addEventListener("change", () => switchLab(els.labSelect.value));
     els.presetSelect.addEventListener("change", () => applyPreset(els.presetSelect.value));
-
     els.graphSelect.addEventListener("change", updateAll);
-
-    els.advancedToggle.addEventListener("change", () => {
-      els.advancedPanel.classList.toggle("show", els.advancedToggle.checked);
-    });
-
+    els.advancedToggle.addEventListener("change", () => els.advancedPanel.classList.toggle("show", els.advancedToggle.checked));
     els.playPauseBtn.addEventListener("click", () => {
-      if (state.t >= state.duration || state.landed) resetSimulation();
+      if (state.t >= state.duration) resetSimulation();
       state.playing = !state.playing;
       state.lastFrame = null;
       els.playPauseBtn.textContent = state.playing ? "Pause｜暫停" : "Play｜播放";
     });
-
     els.resetBtn.addEventListener("click", resetSimulation);
-
     els.stepBtn.addEventListener("click", () => {
       state.playing = false;
       els.playPauseBtn.textContent = "Play｜播放";
       stepSimulation(0.1);
     });
-
-    els.slowBtn.addEventListener("click", () => {
-      state.speedFactor = 0.35;
+    els.slowBtn.addEventListener("click", () => { state.speedFactor = 0.35; });
+    els.normalBtn.addEventListener("click", () => { state.speedFactor = 1; });
+    els.rotateAxesBtn.addEventListener("click", () => { state.rotatedAxes = !state.rotatedAxes; updateAll(); });
+    els.wrongResolveBtn.addEventListener("click", () => { state.wrongResolve = !state.wrongResolve; updateAll(); });
+    document.querySelectorAll(".analyse-btn").forEach(btn => {
+      btn.addEventListener("click", () => { state.analyse = btn.dataset.view; updateEquations(); });
     });
-
-    els.normalBtn.addEventListener("click", () => {
-      state.speedFactor = 1;
-    });
-
-    [
-      els.massSlider,
-      els.forceSlider,
-      els.muSSlider,
-      els.muKSlider,
-      els.uSlider,
-      els.heightSlider,
-      els.gravitySlider,
-      els.durationSlider
-    ].forEach(slider => {
-      slider.addEventListener("input", readSlidersToState);
-    });
-
     document.querySelectorAll(".tab").forEach(tab => {
       tab.addEventListener("click", () => {
         document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
         tab.classList.add("active");
-
-        const name = tab.dataset.tab;
-        document.getElementById("conceptTab").style.display = name === "concept" ? "block" : "none";
-        document.getElementById("equationsTab").style.display = name === "equations" ? "block" : "none";
-        document.getElementById("verifyTab").style.display = name === "verify" ? "block" : "none";
+        ["concept", "equations", "verify", "compare"].forEach(name => {
+          document.getElementById(name + "Tab").style.display = tab.dataset.tab === name ? "block" : "none";
+        });
       });
     });
-
     window.addEventListener("resize", () => {
       resizeCanvas(els.motionCanvas);
       resizeCanvas(els.graphCanvas);
       updateAll();
     });
 
+    window.MechanicsLens = {
+      switchLab,
+      applyPreset,
+      setParams(partial) {
+        Object.assign(state, partial);
+        if (partial.airMode) state.airMode = partial.airMode;
+        updateSlidersFromState();
+        resetSimulation();
+      },
+      reset: resetSimulation,
+      runFor,
+      step: stepSimulation,
+      snapshot,
+      state
+    };
+
     resizeCanvas(els.motionCanvas);
     resizeCanvas(els.graphCanvas);
-    populatePresets();
-    applyPreset("constantVelocity");
+    switchLab("horizontal");
     requestAnimationFrame(animationLoop);
   </script>
 </body>
