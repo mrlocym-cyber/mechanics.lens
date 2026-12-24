@@ -249,6 +249,38 @@
     .footer-note { margin-top: 16px; padding: 14px; color: var(--muted); font-size: 0.9rem; }
     .small { font-size: 0.85rem; color: var(--muted); }
     .tool-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .view-hidden { display: none !important; }
+    #fbdCanvas { height: 280px; }
+    #startScreen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    #startScreen.view-hidden { display: none !important; }
+    .start-card { width: min(920px, 100%); padding: 28px; }
+    .start-card h1 { margin: 0 0 8px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    .mode-choice {
+      text-align: left;
+      background: white;
+      color: var(--text);
+      border: 1px solid var(--border);
+      min-height: 150px;
+      padding: 16px;
+    }
+    .mode-choice:hover { background: var(--accent-soft); }
+    .mode-choice strong { display: block; font-size: 1.05rem; margin-bottom: 8px; }
+    .view-bar { padding: 12px 14px; margin-bottom: 16px; }
+    .view-bar .checks { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+    .view-bar label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 700; }
+    .strobe-list { margin-top: 10px; font-family: var(--math); font-size: 0.95rem; color: #334155; }
+    .graph-picks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; }
+    .graph-picks label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+    .graph-stack { display: grid; gap: 12px; }
+    .graph-stack canvas { height: 280px; }
+    .limit-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    @media (max-width: 800px) { .mode-grid { grid-template-columns: 1fr; } }
 
     @media (max-width: 1150px) {
       .top-controls, .main-grid { grid-template-columns: 1fr 1fr; }
@@ -267,13 +299,52 @@
   </style>
 </head>
 <body>
-  <div class="app">
+  <div id="startScreen">
+    <div class="panel start-card">
+      <h1>Mechanics Lens v4</h1>
+      <p>Choose a mode to begin. 請先選擇模式。</p>
+      <div class="mode-grid">
+        <button class="mode-choice" type="button" data-mode="sandbox">
+          <strong>Sandbox mode｜探究模式</strong>
+          The current Mechanics Lens, with labs and controls. 保留現有實驗同控制。
+        </button>
+        <button class="mode-choice" type="button" data-mode="study">
+          <strong>Study question mode｜溫習題目模式</strong>
+          Choose which views to show. 選擇要顯示的畫面。
+        </button>
+        <button class="mode-choice" type="button" data-mode="lesson">
+          <strong>Lesson mode｜課堂模式</strong>
+          Preset activities for teaching. 使用預設課堂活動。
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app view-hidden" id="appRoot">
     <header>
       <div class="title-block">
         <h1>Mechanics Lens v4</h1>
       </div>
-      <div class="badge" id="labBadge">Horizontal + Vertical</div>
+      <div class="tool-row">
+        <div class="badge" id="modeBadge">Sandbox</div>
+        <div class="badge" id="labBadge">Horizontal + Vertical</div>
+        <button id="changeModeBtn" class="secondary" type="button">Change mode｜轉換模式</button>
+      </div>
     </header>
+
+    <div class="panel view-bar" id="viewBar">
+      <strong>Views｜顯示畫面</strong>
+      <div class="checks" id="viewChecks">
+        <label><input type="checkbox" data-view="motion" checked /> Motion view｜運動畫面</label>
+        <label><input type="checkbox" data-view="fbd" checked /> Free-body diagram｜隔離體圖</label>
+        <label><input type="checkbox" data-view="energy" checked /> Energy change｜能量變化</label>
+        <label><input type="checkbox" data-view="graph" checked /> Graph｜圖像</label>
+        <label><input type="checkbox" data-view="readouts" checked /> Readouts｜讀數</label>
+        <label><input type="checkbox" data-view="lesson" checked /> Lesson notes｜課堂提示</label>
+        <label><input type="checkbox" data-view="equations" checked /> Equations｜公式</label>
+        <label><input type="checkbox" data-view="verify" checked /> Live calculation｜即時計算</label>
+      </div>
+    </div>
 
     <section class="top-controls">
       <div class="panel control-card">
@@ -291,17 +362,17 @@
         </select>
       </div>
 
-      <div class="panel control-card">
+      <div class="panel control-card" id="presetCard">
         <label for="presetSelect">Preset Activity｜預設活動</label>
         <select id="presetSelect"></select>
       </div>
 
-      <div class="panel control-card">
+      <div class="panel control-card view-hidden">
         <label for="graphSelect">Graph｜圖像</label>
         <select id="graphSelect"></select>
       </div>
 
-      <div class="panel mode-toggle">
+      <div class="panel mode-toggle" id="advancedToggleCard">
         <div>
           <strong>Advanced｜進階</strong>
           <div class="small">Unlock sliders｜解鎖參數</div>
@@ -318,7 +389,7 @@
 
     <main class="main-grid">
       <section class="left-stack">
-        <div class="panel canvas-card">
+        <div class="panel canvas-card" id="motionPanel" data-view="motion">
           <div class="section-header">
             <h2>Motion View｜運動畫面</h2>
             <span id="motionStatus" class="status-pill">Ready</span>
@@ -329,6 +400,11 @@
             <button id="slowBtn" class="secondary">Slow Demo｜慢速示範</button>
             <button id="normalBtn" class="secondary">Normal Speed｜正常速度</button>
           </div>
+          <div class="tool-row">
+            <label><input type="checkbox" id="strobeToggle" /> Strobe every 0.1 s｜每 0.1 s 頻閃</label>
+            <label><input type="checkbox" id="locusToggle" /> Locus trace｜軌跡</label>
+          </div>
+          <div class="strobe-list" id="strobeList"></div>
           <div class="tool-row" id="inclineTools">
             <button id="rotateAxesBtn" class="secondary" type="button">Rotate axes｜轉動坐標軸</button>
             <button id="wrongResolveBtn" class="secondary" type="button">Show wrong resolving｜顯示錯誤分解</button>
@@ -339,6 +415,12 @@
             <button class="secondary analyse-btn" data-view="m2" type="button">Object 2｜物體 2</button>
           </div>
 
+        </div>
+
+        <div class="panel canvas-card" id="readoutPanel" data-view="readouts">
+          <div class="section-header">
+            <h2>Readouts｜讀數</h2>
+          </div>
           <div class="values-grid">
             <div class="value-box">
               <div class="name">time 時間 <span class="math">t</span></div>
@@ -367,7 +449,15 @@
           <div class="slider-grid" id="sliderGrid"></div>
         </div>
 
-        <div class="panel canvas-card" id="energyPanel">
+        <div class="panel canvas-card" id="fbdPanel" data-view="fbd">
+          <div class="section-header">
+            <h2>Free-body diagram｜隔離體圖</h2>
+            <span class="hint">Forces on the chosen object｜作用在物件上的力</span>
+          </div>
+          <canvas id="fbdCanvas"></canvas>
+        </div>
+
+        <div class="panel canvas-card" id="energyPanel" data-view="energy">
           <div class="section-header">
             <h2>Energy bars｜能量棒</h2>
             <span class="hint" id="energyHint">Mechanical energy and work｜機械能與作功</span>
@@ -375,17 +465,18 @@
           <div class="bars" id="energyBars"></div>
         </div>
 
-        <div class="panel canvas-card">
+        <div class="panel canvas-card" id="graphPanel" data-view="graph">
           <div class="section-header">
             <h2>Graph View｜圖像</h2>
-            <span id="graphHint" class="hint">Choose a graph above｜上方選擇圖像</span>
+            <span id="graphHint" class="hint">Choose one or more graphs｜可同時選擇多個圖像</span>
           </div>
-          <canvas id="graphCanvas"></canvas>
+          <div class="graph-picks" id="graphPicks"></div>
+          <div class="graph-stack" id="graphStack"></div>
         </div>
       </section>
 
       <section class="right-stack">
-        <div class="panel">
+        <div class="panel" id="lessonPanel" data-view="lesson">
           <div class="tabs">
             <button class="tab active" data-tab="concept">Concept｜概念</button>
             <button class="tab" data-tab="equations">Equations｜公式</button>
@@ -430,16 +521,21 @@
           </div>
         </div>
 
-        <div class="panel info-content">
+        <div class="panel info-content" id="lensPanel" data-view="equations">
           <h3 id="lensTitle">Force Lens｜力的角度</h3>
           <p id="lensText"></p>
           <div class="equation" id="forceSummary"></div>
           <p id="lensExtra"></p>
         </div>
 
-        <div class="panel info-content">
+        <div class="panel info-content" id="notesPanel" data-view="verify">
           <h3>Model limitations｜模型限制</h3>
-          <ul id="limitationsList"></ul>
+          <p class="hint" id="limitationHint">Hint: this model leaves some effects out. Reveal the limitation when you want to read it. 提示：這個模型忽略了一些因素。想看完整限制時再自行顯示。</p>
+          <div class="limit-actions">
+            <button id="revealLimitBtn" class="secondary" type="button">Show limitation｜顯示限制</button>
+            <button id="hideLimitBtn" class="secondary view-hidden" type="button">Hide limitation｜隱藏限制</button>
+          </div>
+          <ul id="limitationsList" class="view-hidden"></ul>
         </div>
       </section>
     </main>
@@ -469,7 +565,7 @@
       u2: { label: 'initial velocity 2 初速度 <span class="math">u</span><sub class="roman">2</sub>', min: -12, max: 12, step: 0.1, unit: "m s<sup>−1</sup>" },
       h: { label: 'initial height 初始高度 <span class="math">h</span>', min: 5, max: 80, step: 1, unit: "m" },
       g: { label: 'gravity 重力加速度 <span class="math">g</span>', min: 1, max: 20, step: 0.1, unit: "m s<sup>−2</sup>" },
-      e: { label: 'coefficient of restitution 恢復系數 <span class="math">e</span>', min: 0, max: 1, step: 0.01, unit: "" },
+      e: { label: "bounce 反彈", min: 0, max: 1, step: 0.01, unit: "" },
       theta: { label: 'angle 斜角 <span class="math">θ</span>', min: 0, max: 60, step: 1, unit: "°" },
       kDrag: { label: 'drag constant 阻力常數 <span class="math">k</span>', min: 0, max: 4, step: 0.05, unit: "N s m<sup>−1</sup>" },
       duration: { label: "duration 模擬時間", min: 1, max: 20, step: 0.5, unit: "s" }
@@ -544,10 +640,10 @@
       },
       vertical: {
         freeFallRest: P("1. Free fall with bounce｜自由落體加反彈", "Vertical 1：Free fall with bounce｜自由落體加反彈",
-          "Released from rest. Upward is positive. The ball bounces with coefficient e. 由靜止釋放。向上為正。球以恢復系數 e 反彈。",
+          "Released from rest. Upward is positive. The ball bounces when it reaches the ground. 由靜止釋放。向上為正。球到達地面後會反彈。",
           { m: 1, u: 0, h: 20, g: 9.8, e: 0.7, duration: 8 },
-          ["What is a before the bounce? 反彈前 a 係幾多？", "Rebound speed = e × impact speed. 反彈速率等於 e 乘落地速率。"],
-          ["Velocity jumps at each bounce. 每次反彈速度突然改變。", "Each bounce is lower if e < 1. 若 e < 1，每次反彈較低。"]),
+          ["What is a before the bounce? 反彈前 a 係幾多？", "Is the rebound speed smaller than the impact speed? 反彈速率是否細過落地速率？"],
+          ["Velocity jumps at each bounce. 每次反彈速度突然改變。", "Each later bounce is lower. 之後每次反彈都較低。"]),
         throwUp: P("2. Throw upward with bounce｜垂直上拋加反彈", "Vertical 2：Throw upward｜垂直上拋",
           "Thrown upward. Gravity stays downward, including at the highest point. 向上拋出。最高點時重力仍然向下。",
           { m: 1, u: 12, h: 8, g: 9.8, e: 0.7, duration: 8 },
@@ -643,17 +739,17 @@
       },
       collision: {
         elastic: P("1. Elastic collision｜彈性碰撞", "Elastic collision｜彈性碰撞",
-          "e = 1. Momentum and kinetic energy are both conserved. e = 1。動量同動能都守恆。",
+          "Elastic collision. Momentum and kinetic energy are both conserved. 彈性碰撞。動量同動能都守恆。",
           { m1: 2, m2: 2, u: 4, u2: 0, e: 1, duration: 4 },
           ["Equal masses: the first cart should stop. 質量相等時，第一架車應該停下。"],
           ["Velocities are exchanged. 速度互換。", "Kinetic energy is unchanged. 動能不變。"]),
         inelastic: P("2. Inelastic collision｜非彈性碰撞", "Inelastic collision｜非彈性碰撞",
-          "0 < e < 1. Momentum is conserved, kinetic energy is not. 動量守恆，動能不守恆。",
+          "Inelastic collision. Momentum is conserved, kinetic energy is not. 非彈性碰撞。動量守恆，動能不守恆。",
           { m1: 2, m2: 3, u: 5, u2: 0, e: 0.4, duration: 4 },
           ["Check m1 u1 + m2 u2 = m1 v1 + m2 v2."],
           ["Kinetic energy after the collision is smaller. 碰撞後動能較小。"]),
         stick: P("3. Perfectly inelastic｜完全非彈性", "Perfectly inelastic collision｜完全非彈性碰撞",
-          "e = 0. The carts move together after the collision. e = 0。碰撞後兩車一起運動。",
+          "Perfectly inelastic collision. The carts move together afterwards. 完全非彈性碰撞。之後兩車一起運動。",
           { m1: 2, m2: 3, u: 5, u2: -1, e: 0, duration: 4 },
           ["v = (m1 u1 + m2 u2)/(m1+m2)."],
           ["The carts have the same velocity after impact. 碰撞後兩車速度相同。"])
@@ -674,7 +770,20 @@
       collided: false, collideTime: null, impulse: 0,
       x1: 0, x2: 0, pBefore: 0, keBefore: 0,
       analyse: "system", rotatedAxes: false, wrongResolve: false,
-      airMode: "horizontal", distance: 0
+      airMode: "horizontal", distance: 0,
+      strobe: []
+    };
+
+    const ui = {
+      mode: null,
+      views: {
+        motion: true, fbd: true, energy: true, graph: true, readouts: true,
+        lesson: true, equations: true, verify: true
+      },
+      graphs: ["s-t", "v-t", "a-t"],
+      strobe: false,
+      locus: false,
+      limitationsOpen: false
     };
 
     const els = {};
@@ -685,7 +794,11 @@
       "activityDescription", "predictList", "observeList", "equationBlock", "verifyTable",
       "graphMeaning", "graphHint", "forceSummary", "lensTitle", "lensText", "lensExtra",
       "limitationsList", "sliderGrid", "energyBars", "energyPanel", "energyHint", "labBadge",
-      "inclineTools", "systemTools", "rotateAxesBtn", "wrongResolveBtn", "compareDetail", "suvatNote"
+      "inclineTools", "systemTools", "rotateAxesBtn", "wrongResolveBtn", "compareDetail", "suvatNote",
+      "startScreen", "appRoot", "modeBadge", "changeModeBtn", "viewBar", "presetCard", "advancedToggleCard",
+      "motionPanel", "readoutPanel", "fbdPanel", "fbdCanvas", "graphPanel", "graphPicks", "graphStack",
+      "lessonPanel", "lensPanel", "notesPanel", "strobeToggle", "locusToggle", "strobeList",
+      "limitationHint", "revealLimitBtn", "hideLimitBtn"
     ].forEach(id => { els[id] = document.getElementById(id); });
 
     function fmt(x, dp = 2) {
@@ -718,9 +831,24 @@
 
     function populateGraphs() {
       const set = state.lab === "collision" ? GRAPH_SETS.collision : GRAPH_SETS.motion;
-      const previous = els.graphSelect.value;
+      const allowed = set.map(item => item[0]);
+      ui.graphs = ui.graphs.filter(id => allowed.includes(id));
+      if (!ui.graphs.length) ui.graphs = allowed.slice(0, 3);
       els.graphSelect.innerHTML = set.map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
-      if ([...els.graphSelect.options].some(o => o.value === previous)) els.graphSelect.value = previous;
+      els.graphSelect.value = ui.graphs[0];
+      els.graphPicks.innerHTML = set.map(([value, label]) =>
+        `<label><input type="checkbox" data-graph="${value}" ${ui.graphs.includes(value) ? "checked" : ""} /> ${label}</label>`
+      ).join("");
+      els.graphPicks.querySelectorAll("input").forEach(input => {
+        input.addEventListener("change", () => {
+          ui.graphs = [...els.graphPicks.querySelectorAll("input:checked")].map(el => el.dataset.graph);
+          if (!ui.graphs.length) {
+            input.checked = true;
+            ui.graphs = [input.dataset.graph];
+          }
+          updateAll();
+        });
+      });
     }
 
     function buildSliders() {
@@ -1270,6 +1398,7 @@
       state.x1 = 0;
       state.x2 = 2.4;
       state.data = [];
+      state.strobe = [];
       state.lastFrame = null;
       state.playing = false;
       els.playPauseBtn.textContent = "Play｜播放";
@@ -1293,6 +1422,7 @@
       }
       refreshDynamics();
       pushDataPoint();
+      recordStrobe();
       updateAll();
     }
 
@@ -1369,13 +1499,15 @@
       });
     }
 
-    function stepSimulation(dt) {
-      if (state.t >= state.duration - 1e-9) {
-        state.playing = false;
-        els.playPauseBtn.textContent = "Play｜播放";
-        return;
-      }
-      const step = Math.min(dt, state.duration - state.t);
+    function recordStrobe() {
+      const last = state.strobe[state.strobe.length - 1];
+      if (last && Math.abs(last.t - state.t) < 1e-8) return;
+      state.strobe.push({
+        t: state.t, s: state.s, y: state.y, s2: state.s2, x1: state.x1, x2: state.x2
+      });
+    }
+
+    function advanceSimulation(step) {
       if (state.lab === "horizontal") stepHorizontalLike(step);
       else if (state.lab === "vertical") stepVertical(step);
       else if (state.lab === "twobox" || state.lab === "connected") stepPair(state.lab, step);
@@ -1388,6 +1520,22 @@
       if (state.t > state.duration) state.t = state.duration;
       refreshDynamics();
       pushDataPoint();
+      if (Math.abs(state.t / 0.1 - Math.round(state.t / 0.1)) < 1e-6) recordStrobe();
+    }
+
+    function stepSimulation(dt) {
+      if (state.t >= state.duration - 1e-9) {
+        state.playing = false;
+        els.playPauseBtn.textContent = "Play｜播放";
+        return;
+      }
+      let remaining = Math.min(dt, state.duration - state.t);
+      while (remaining > 1e-10) {
+        const nextMark = (Math.floor(state.t / 0.1 + 1e-8) + 1) * 0.1;
+        const slice = Math.min(remaining, Math.max(1e-12, nextMark - state.t), state.duration - state.t);
+        advanceSimulation(slice);
+        remaining -= slice;
+      }
       updateAll();
     }
 
@@ -1472,6 +1620,130 @@
       else if (state.lab === "stacked") drawStacked(ctx, w, h);
       else if (state.lab === "incline") drawIncline(ctx, w, h);
       else if (state.lab === "collision") drawCollision(ctx, w, h);
+      drawStrobeAndLocus(ctx, w, h);
+      updateStrobeList();
+    }
+
+    function motionPoint(sample, w, h) {
+      if (state.lab === "horizontal" || (state.lab === "air" && state.airMode === "horizontal")) {
+        const left = 46, right = w - 46, track = right - left;
+        const span = Math.max(8, Math.abs(state.s) * 1.2, state.distance * 1.15, 8);
+        const origin = state.s < 0 ? left + track * 0.45 : left;
+        return { x: origin + (sample.s / span) * track * (state.s < 0 ? 0.45 : 0.9), y: h * 0.68 - 46 };
+      }
+      if (state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")) {
+        const top = 28, groundY = h - 42;
+        const maxH = Math.max(8, state.h * 1.2, state.y * 1.1);
+        return { x: w * 0.62, y: groundY - (sample.y / maxH) * (groundY - top) };
+      }
+      if (state.lab === "incline") {
+        const th = rad(state.theta);
+        const x0 = 70, y0 = h - 48, length = Math.min(w - 140, 420);
+        const along = 0.35 + Math.max(-0.2, Math.min(0.5, sample.s / 12));
+        return { x: x0 + length * along * Math.cos(th), y: y0 - length * along * Math.sin(th) - 18 };
+      }
+      if (state.lab === "collision") {
+        return { x: 70 + sample.x1 * 46 + 32, y: h * 0.68 - 48, x2: 70 + sample.x2 * 46 + 32 };
+      }
+      if (state.lab === "atwood") {
+        return { x: w * 0.5 - 22, y: 140 + sample.s * 28, x2: w * 0.5 + 22, y2: 140 - sample.s * 28 };
+      }
+      if (state.lab === "stacked") {
+        return { x: 148 + sample.s * 22, y: h * 0.72 - 96, x2: 165 + sample.s2 * 22, y2: h * 0.72 - 48 };
+      }
+      const base = 120 + Math.max(-40, Math.min(160, sample.s * 18));
+      return { x: base + 35, y: h * 0.7 - 52 };
+    }
+
+    function drawStrobeAndLocus(ctx, w, h) {
+      if (ui.locus && state.data.length > 1) {
+        ctx.strokeStyle = "rgba(37, 99, 235, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        state.data.forEach((d, i) => {
+          const p = motionPoint({ s: d.s, y: d.y, s2: state.s2, x1: d.s, x2: state.x2 }, w, h);
+          if (state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")) {
+            p.x = w * 0.62 + 28;
+          }
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+      }
+      if (!ui.strobe) return;
+      state.strobe.forEach(sample => {
+        const p = motionPoint(sample, w, h);
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill();
+        if (p.x2 !== undefined) {
+          ctx.beginPath(); ctx.arc(p.x2, p.y2 || p.y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        const markIndex = Math.round(sample.t / 0.1);
+        if (markIndex % 5 === 0) {
+          ctx.fillStyle = "#7f1d1d";
+          ctx.font = "12px 'Times New Roman', Times, serif";
+          ctx.fillText(fmt(sample.t, 1) + " s", p.x + 6, p.y - 8);
+        }
+      });
+    }
+
+    function updateStrobeList() {
+      if (!els.strobeList) return;
+      if (!ui.strobe) { els.strobeList.textContent = ""; return; }
+      const vertical = state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical");
+      els.strobeList.textContent = state.strobe.map(sample => {
+        const pos = vertical ? sample.y : sample.s;
+        return `t = ${fmt(sample.t, 1)} s, ${vertical ? "y" : "s"} = ${fmt(pos, 2)} m`;
+      }).join("   ");
+    }
+
+    function drawFbd() {
+      if (!els.fbdCanvas || els.fbdPanel.classList.contains("view-hidden")) return;
+      const canvas = els.fbdCanvas;
+      const ctx = canvas.getContext("2d");
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w * 0.5, cy = h * 0.52;
+      ctx.fillStyle = "#2563eb";
+      roundRect(ctx, cx - 36, cy - 24, 72, 48, 8, true, false);
+
+      function arrow(dx, dy, color, text) {
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        drawArrow(ctx, cx, cy, cx + dx, cy + dy, color, text);
+      }
+
+      if (state.lab === "horizontal" || (state.lab === "air" && state.airMode === "horizontal")) {
+        const f = horizontalForces(state.v, state.F, state.m, state.muS, state.muK, state.g);
+        arrow(0, 70, "#16a34a", "mg");
+        arrow(0, -70, "#64748b", "R");
+        if (Math.abs(state.F) > 0.05) arrow(Math.sign(state.F) * 80, 0, "#16a34a", "F");
+        if (Math.abs(f.friction) > 0.05) arrow(Math.sign(f.friction) * 70, -18, "#dc2626", f.stuck ? "fs" : "fk");
+        if (state.lab === "air" && Math.abs(state.v) > 0.05) arrow(-Math.sign(state.v) * 64, 18, "#ea580c", "Fd");
+      } else if (state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")) {
+        arrow(0, 78, "#dc2626", "mg");
+        if (state.lab === "air" && Math.abs(state.v) > 0.05) arrow(0, state.v < 0 ? -64 : 64, "#ea580c", "Fd");
+      } else if (state.lab === "twobox" || state.lab === "connected") {
+        arrow(70, 0, "#16a34a", "F");
+        if (state.lab === "connected") arrow(-64, 0, "#7c3aed", "T");
+        else arrow(-64, 0, "#7c3aed", "contact");
+        label(ctx, "Shown for the pulled or pushed object. Use Object 1 / 2 to isolate. 圖示受力物件，可用物體 1 / 2 隔離。", 16, h - 16);
+      } else if (state.lab === "atwood") {
+        arrow(0, -70, "#7c3aed", "T");
+        arrow(0, 70, "#dc2626", "m1 g");
+      } else if (state.lab === "stacked") {
+        arrow(Math.sign(state.friction || 1) * 70, 0, "#dc2626", "f");
+        arrow(0, 64, "#16a34a", "m1 g");
+        arrow(0, -64, "#64748b", "R");
+      } else if (state.lab === "incline") {
+        const th = rad(state.theta);
+        arrow(0, 74, "#16a34a", "mg");
+        arrow(70 * Math.sin(th), -70 * Math.cos(th), "#64748b", "R");
+        if (Math.abs(state.friction) > 0.05) arrow(Math.sign(state.friction) * 64 * Math.cos(th), -Math.sign(state.friction) * 64 * Math.sin(th), "#dc2626", "f");
+        if (Math.abs(state.F) > 0.05) arrow(Math.sign(state.F) * 72 * Math.cos(th), -Math.sign(state.F) * 72 * Math.sin(th), "#2563eb", "F");
+      } else if (state.lab === "collision") {
+        label(ctx, state.collided ? "Collision impulse acts during the short contact. 碰撞衝量在短暫接觸期間作用。" : "Smooth track: no horizontal force before contact. 光滑軌道：接觸前無水平力。", 16, 28);
+      }
+      label(ctx, "Free-body diagram uses the same forces as the simulation. 隔離體圖使用與模擬相同的力。", 16, h - 16);
     }
 
     function drawHorizontal(ctx, w, h) {
@@ -1523,7 +1795,7 @@
         drawArrow(ctx, axisX + 58, objY, axisX + 58, objY + dir * Math.min(70, 16 + Math.abs(drag) * 6), "#ea580c", "Fd");
       }
       label(ctx, `y = ${fmt(state.y, 2)} m`, 18, 28);
-      label(ctx, `e = ${fmt(state.e, 2)}`, 18, 50);
+      label(ctx, `bounce = ${fmt(state.e, 2)}`, 18, 50);
       label(ctx, `bounces = ${state.bounceCount}`, 18, 72);
       label(ctx, "Upward is positive｜向上為正", 18, 96);
       label(ctx, "ground 地面", 42, groundY + 22);
@@ -1651,67 +1923,123 @@
       return { x: "t", y: "s", xLabel: "t / s", yLabel: "s / m", title: "s-t graph｜位移-時間圖" };
     }
 
-    function drawGraph() {
-      const canvas = els.graphCanvas;
+    function niceStep(range) {
+      const raw = Math.max(range, 1e-9) / 5;
+      const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      const n = raw / mag;
+      const unit = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+      return unit * mag;
+    }
+
+    function tickText(value, step) {
+      const dp = step >= 1 ? (Math.abs(step - Math.round(step)) < 1e-9 ? 0 : 1) : Math.min(3, Math.max(1, Math.ceil(-Math.log10(step) - 1e-9)));
+      return fmt(value, dp);
+    }
+
+    function drawAxisArrow(ctx, x, y, direction) {
+      ctx.beginPath();
+      if (direction === "right") {
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 10, y - 5);
+        ctx.lineTo(x - 10, y + 5);
+      } else {
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 5, y + 10);
+        ctx.lineTo(x + 5, y + 10);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function ensureGraphCanvases() {
+      const key = ui.graphs.join("|");
+      if (els.graphStack.dataset.key === key) return;
+      els.graphStack.dataset.key = key;
+      els.graphStack.innerHTML = ui.graphs.map(type => `<canvas data-graph="${type}"></canvas>`).join("");
+      els.graphStack.querySelectorAll("canvas").forEach(resizeCanvas);
+    }
+
+    function drawOneGraph(canvas, type) {
       const ctx = canvas.getContext("2d");
       const rect = canvas.getBoundingClientRect();
       const w = rect.width, h = rect.height;
       ctx.clearRect(0, 0, w, h);
-      const padL = 78, padR = 18, padT = 28, padB = 46;
+      const padL = 78, padR = 28, padT = 48, padB = 48;
       const plotW = w - padL - padR, plotH = h - padT - padB;
-      const spec = graphSpec(els.graphSelect.value);
+      const spec = graphSpec(type);
       const xs = state.data.map(d => d[spec.x]);
       const ys = state.data.map(d => d[spec.y]);
+      const dataXMax = Math.max(...xs, 1);
+      const xStep = niceStep(dataXMax);
       const xMin = 0;
-      let xMax = Math.max(...xs, 1);
+      const xMax = Math.ceil(dataXMax / xStep) * xStep || xStep;
       let yMin = Math.min(...ys, 0);
       let yMax = Math.max(...ys, 0);
-      if (Math.abs(yMax - yMin) < 1e-6) { yMax += 1; yMin -= 1; }
-      xMax *= 1.06;
-      const yPad = (yMax - yMin) * 0.08;
-      yMax += yPad;
-      if (yMin < 0) yMin -= yPad;
-
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "700 16px 'Times New Roman', Times, serif";
-      ctx.fillText(spec.title, padL, 18);
-      ctx.fillStyle = "#64748b";
-      ctx.font = "italic 14px 'Times New Roman', Times, serif";
-      ctx.fillText(spec.yLabel, 8, 16);
+      if (Math.abs(yMax - yMin) < 1e-6) { yMax += 1; yMin -= yMin < 0 ? 0 : 1; }
+      const yStep = niceStep(yMax - yMin);
+      yMin = Math.floor(yMin / yStep) * yStep;
+      yMax = Math.ceil(yMax / yStep) * yStep;
+      if (yMax === yMin) yMax += yStep;
+      if (yMax - Math.max(...ys, 0) < yStep * 0.2) yMax += yStep;
 
       function mapX(x) { return padL + ((x - xMin) / (xMax - xMin)) * plotW; }
       function mapY(y) { return padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH; }
 
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 16px 'Times New Roman', Times, serif";
+      ctx.fillText(spec.title, padL, 18);
+      ctx.fillStyle = "#334155";
+      ctx.font = "italic 14px 'Times New Roman', Times, serif";
+      ctx.fillText(spec.yLabel, 8, 36);
+
       ctx.strokeStyle = "#e2e8f0";
       ctx.lineWidth = 1;
-      for (let i = 0; i <= 5; i++) {
-        const gx = padL + (i / 5) * plotW;
+      for (let x = xMin; x <= xMax + xStep * 0.01; x += xStep) {
+        const gx = mapX(x);
         ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + plotH); ctx.stroke();
-        const gy = padT + (i / 5) * plotH;
+      }
+      for (let y = yMin; y <= yMax + yStep * 0.01; y += yStep) {
+        const gy = mapY(y);
         ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
       }
 
-      const y0 = mapY(0);
-      ctx.strokeStyle = "#334155";
+      const axisY = (yMin < 0 && yMax > 0) ? mapY(0) : padT + plotH;
+      const axisX = padL;
+      ctx.strokeStyle = "#0f172a";
+      ctx.fillStyle = "#0f172a";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(padL, padT);
-      ctx.lineTo(padL, padT + plotH);
+      ctx.moveTo(axisX, padT + plotH);
+      ctx.lineTo(axisX, padT - 8);
       ctx.stroke();
+      drawAxisArrow(ctx, axisX, padT - 8, "up");
       ctx.beginPath();
-      ctx.moveTo(padL, y0);
-      ctx.lineTo(padL + plotW, y0);
+      ctx.moveTo(axisX, axisY);
+      ctx.lineTo(padL + plotW + 10, axisY);
       ctx.stroke();
+      drawAxisArrow(ctx, padL + plotW + 10, axisY, "right");
 
-      ctx.fillStyle = "#64748b";
-      ctx.font = "italic 15px 'Times New Roman', Times, serif";
-      ctx.fillText(spec.xLabel, padL + plotW - 78, h - 12);
-
+      ctx.fillStyle = "#0f172a";
       ctx.font = "14px 'Times New Roman', Times, serif";
-      ctx.fillText("0", padL - 8, padT + plotH + 16);
-      ctx.fillText(fmt(xMax, 1), padL + plotW - 28, padT + plotH + 16);
-      ctx.fillText(fmt(yMax, 1), padL - 52, padT + 10);
-      ctx.fillText(fmt(yMin, 1), padL - 52, padT + plotH);
+      for (let x = xMin; x <= xMax + xStep * 0.01; x += xStep) {
+        const gx = mapX(x);
+        ctx.beginPath();
+        ctx.moveTo(gx, axisY - 4);
+        ctx.lineTo(gx, axisY + 4);
+        ctx.stroke();
+        ctx.fillText(tickText(x, xStep), gx - 8, padT + plotH + 18);
+      }
+      for (let y = yMin; y <= yMax + yStep * 0.01; y += yStep) {
+        const gy = mapY(y);
+        ctx.beginPath();
+        ctx.moveTo(axisX - 4, gy);
+        ctx.lineTo(axisX + 4, gy);
+        ctx.stroke();
+        ctx.fillText(tickText(y, yStep), 8, gy + 4);
+      }
+
+      ctx.font = "italic 15px 'Times New Roman', Times, serif";
+      ctx.fillText(spec.xLabel, padL + plotW - 70, h - 8);
 
       if (state.data.length > 1) {
         ctx.strokeStyle = "#2563eb";
@@ -1724,7 +2052,16 @@
         });
         ctx.stroke();
       }
-      updateGraphMeaning(els.graphSelect.value);
+    }
+
+    function drawGraph() {
+      if (!els.graphPanel || els.graphPanel.classList.contains("view-hidden")) return;
+      ensureGraphCanvases();
+      els.graphStack.querySelectorAll("canvas").forEach(canvas => {
+        resizeCanvas(canvas);
+        drawOneGraph(canvas, canvas.dataset.graph);
+      });
+      updateGraphMeaning(ui.graphs[0]);
     }
 
     function updateGraphMeaning(type) {
@@ -1779,7 +2116,7 @@
       } else if (state.lab === "vertical") {
         html += row("Height <span class='math'>y</span>", valueHTML(state.y, "m"));
         html += row("Acceleration <span class='math'>a</span>", valueHTML(state.a, "m s<sup>−2</sup>"));
-        html += row("Coefficient of restitution <span class='math'>e</span>", `<span class="num">${fmt(state.e, 2)}</span>`);
+        html += row("Bounce setting 反彈", `<span class="num">${fmt(state.e, 2)}</span>`);
         html += row("Bounces", `<span class="num">${state.bounceCount}</span>`);
         els.forceSummary.innerHTML = `<span class="math">a</span> = −<span class="math">g</span> = <span class="num">${fmt(state.a, 2)}</span> <span class="unit">m s<sup>−2</sup></span>`;
       } else if (state.lab === "twobox" || state.lab === "connected") {
@@ -1845,8 +2182,8 @@
           <div class="equation"><span class="roman">Upward is positive｜向上為正</span></div>
           <div class="equation"><span class="math">a</span> = −<span class="math">g</span></div>
           <div class="equation"><span class="math">v</span> = <span class="math">u</span> − <span class="math">gt</span></div>
-          <div class="equation"><span class="math">v</span><sub class="roman">after</sub> = −<span class="math">e v</span><sub class="roman">before</sub></div>
-          <p>Rebound speed equals <span class="math">e</span> times impact speed. If the ball is dropped from rest, rebound height equals <span class="math">e</span><sup>2</sup> times the drop height. 反彈速率等於 e 乘落地速率。由靜止跌下時，反彈高度等於 e² 乘下跌高度。</p>`,
+          <div class="equation"><span class="roman">At the ground, velocity reverses and the rebound is smaller. 落地時速度反向，反彈較細。</span></div>
+          <p>The bounce setting controls how much speed remains after impact. A setting of 0 means no bounce. 反彈設定控制碰撞後保留幾多速率。設定為 0 即不反彈。</p>`,
         twobox: `
           <h3>Two boxes｜兩盒互推</h3>
           <div class="equation"><span class="math">F</span> − <span class="math">f</span><sub class="roman">1</sub> − <span class="math">f</span><sub class="roman">2</sub> = (<span class="math">m</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub>)<span class="math">a</span></div>
@@ -1881,8 +2218,7 @@
         collision: `
           <h3>One-dimensional collision｜一維碰撞</h3>
           <div class="equation"><span class="math">m</span><sub class="roman">1</sub><span class="math">u</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub><span class="math">u</span><sub class="roman">2</sub> = <span class="math">m</span><sub class="roman">1</sub><span class="math">v</span><sub class="roman">1</sub> + <span class="math">m</span><sub class="roman">2</sub><span class="math">v</span><sub class="roman">2</sub></div>
-          <div class="equation"><span class="math">e</span> = (<span class="math">v</span><sub class="roman">2</sub> − <span class="math">v</span><sub class="roman">1</sub>) / (<span class="math">u</span><sub class="roman">1</sub> − <span class="math">u</span><sub class="roman">2</sub>)</div>
-          <p>Kinetic energy is conserved only when <span class="math">e</span> = 1. 只有 e = 1 時動能守恆。</p>`
+          <p>Kinetic energy is conserved only in an elastic collision. 只有彈性碰撞動能守恆。</p>`
       };
       els.equationBlock.innerHTML = blocks[state.lab];
       els.suvatNote.textContent = (state.lab === "air" || state.lab === "collision")
@@ -1899,14 +2235,14 @@
         : 'displacement 位移 <span class="math">s</span>';
       const lens = {
         horizontal: ["Force Lens｜力的角度", "Look at the resultant force first. 先睇合力。", "Static friction returns after the cart stops if the applied force is small enough. 車停下後，若推力夠細，靜摩擦力會重新作用。"],
-        vertical: ["Gravity Lens｜重力角度", "Upward is positive, so free-fall acceleration is −g. 向上為正，自由落體加速度為 −g。", "At the ground, velocity reverses and its magnitude is multiplied by e. 落地時速度反向，大小乘以 e。"],
+        vertical: ["Gravity Lens｜重力角度", "Upward is positive, so free-fall acceleration is −g. 向上為正，自由落體加速度為 −g。", "At the ground, velocity reverses and the rebound speed is smaller. 落地時速度反向，反彈速率較細。"],
         twobox: ["System Lens｜系統角度", "Use the whole system for acceleration, then isolate one box for the contact force. 先用整體求加速度，再隔離一盒求接觸力。", ""],
         connected: ["System Lens｜系統角度", "The string gives the same acceleration while it is taut. 繩拉緊時，兩物體加速度相同。", ""],
         atwood: ["Pulley Lens｜滑輪角度", "Tension is not equal to either weight unless the acceleration is zero. 除非加速度為零，否則張力不等於任何一個重量。", ""],
         stacked: ["Friction Lens｜摩擦角度", "Static friction on the top block adjusts up to its maximum. 上面木塊的靜摩擦力會自行調整，直至最大值。", "No-slip condition for this setup: F ≤ μs (m1 + m2) g. 此裝置的無滑動條件：F ≤ μs (m1 + m2) g。"],
         incline: ["Component Lens｜分力角度", "Resolve weight parallel and perpendicular to the slope. 把重量分解為沿斜面和垂直斜面。", "Positive direction is up the slope. 沿斜面向上為正。"],
         air: ["Drag Lens｜阻力角度", "Drag grows with speed, so acceleration changes. 阻力隨速率增加，所以加速度改變。", ""],
-        collision: ["Momentum Lens｜動量角度", "Momentum is conserved in the collision. Kinetic energy is conserved only if e = 1. 碰撞中動量守恆。只有 e = 1 時動能守恆。", "The force-time pulse is a classroom model whose area equals the impulse. 力-時間脈衝是課堂模型，其面積等於衝量。"]
+        collision: ["Momentum Lens｜動量角度", "Momentum is conserved in the collision. Kinetic energy is conserved only if the collision is elastic. 碰撞中動量守恆。只有彈性碰撞動能守恆。", "The force-time pulse is a classroom model whose area equals the impulse. 力-時間脈衝是課堂模型，其面積等於衝量。"]
       };
       const item = lens[state.lab];
       els.lensTitle.textContent = item[0];
@@ -1972,9 +2308,75 @@
     function updateAll() {
       updateValues();
       drawMotion();
+      drawFbd();
       drawGraph();
       updateVerification();
       updateEnergyBars();
+    }
+
+    function applyViews() {
+      const panels = {
+        motion: els.motionPanel,
+        fbd: els.fbdPanel,
+        energy: els.energyPanel,
+        graph: els.graphPanel,
+        readouts: els.readoutPanel,
+        lesson: els.lessonPanel,
+        equations: els.lensPanel,
+        verify: els.notesPanel
+      };
+      Object.keys(panels).forEach(name => {
+        if (panels[name]) panels[name].classList.toggle("view-hidden", !ui.views[name]);
+      });
+      document.querySelectorAll("#viewChecks input").forEach(input => {
+        input.checked = !!ui.views[input.dataset.view];
+      });
+    }
+
+    function setLimitationOpen(open) {
+      ui.limitationsOpen = open;
+      els.limitationsList.classList.toggle("view-hidden", !open);
+      els.revealLimitBtn.classList.toggle("view-hidden", open);
+      els.hideLimitBtn.classList.toggle("view-hidden", !open);
+    }
+
+    function applyModeUI() {
+      const names = {
+        sandbox: "Sandbox mode｜探究模式",
+        study: "Study question mode｜溫習題目模式",
+        lesson: "Lesson mode｜課堂模式"
+      };
+      els.modeBadge.textContent = names[ui.mode] || "";
+      els.presetCard.classList.toggle("view-hidden", ui.mode === "study");
+      els.advancedToggleCard.classList.toggle("view-hidden", ui.mode === "lesson");
+      if (ui.mode === "lesson") {
+        els.advancedToggle.checked = false;
+        els.advancedPanel.classList.remove("show");
+      }
+      if (ui.mode === "sandbox") {
+        els.advancedToggle.checked = true;
+        els.advancedPanel.classList.add("show");
+      }
+      applyViews();
+    }
+
+    function enterMode(mode) {
+      const physicsStarted = ui.mode !== null;
+      ui.mode = mode;
+      if (mode === "sandbox") {
+        ui.views = { motion: true, fbd: true, energy: true, graph: true, readouts: true, lesson: true, equations: true, verify: true };
+      } else if (mode === "study") {
+        ui.views = { motion: true, fbd: false, energy: false, graph: false, readouts: true, lesson: false, equations: false, verify: false };
+      } else {
+        ui.views = { motion: true, fbd: false, energy: false, graph: true, readouts: true, lesson: true, equations: false, verify: false };
+      }
+      els.startScreen.classList.add("view-hidden");
+      els.appRoot.classList.remove("view-hidden");
+      applyModeUI();
+      resizeCanvas(els.motionCanvas);
+      resizeCanvas(els.fbdCanvas);
+      updateAll();
+      if (!physicsStarted) resetSimulation();
     }
 
     function animationLoop(timestamp) {
@@ -2000,13 +2402,31 @@
       populateGraphs();
       const first = Object.keys(presets[lab])[0];
       els.presetSelect.value = first;
+      setLimitationOpen(false);
       applyPreset(first);
     }
 
     els.labSelect.addEventListener("change", () => switchLab(els.labSelect.value));
     els.presetSelect.addEventListener("change", () => applyPreset(els.presetSelect.value));
-    els.graphSelect.addEventListener("change", updateAll);
     els.advancedToggle.addEventListener("change", () => els.advancedPanel.classList.toggle("show", els.advancedToggle.checked));
+    document.querySelectorAll(".mode-choice").forEach(btn => {
+      btn.addEventListener("click", () => enterMode(btn.dataset.mode));
+    });
+    els.changeModeBtn.addEventListener("click", () => {
+      els.appRoot.classList.add("view-hidden");
+      els.startScreen.classList.remove("view-hidden");
+    });
+    document.querySelectorAll("#viewChecks input").forEach(input => {
+      input.addEventListener("change", () => {
+        ui.views[input.dataset.view] = input.checked;
+        applyViews();
+        updateAll();
+      });
+    });
+    els.strobeToggle.addEventListener("change", () => { ui.strobe = els.strobeToggle.checked; updateAll(); });
+    els.locusToggle.addEventListener("change", () => { ui.locus = els.locusToggle.checked; updateAll(); });
+    els.revealLimitBtn.addEventListener("click", () => setLimitationOpen(true));
+    els.hideLimitBtn.addEventListener("click", () => setLimitationOpen(false));
     els.playPauseBtn.addEventListener("click", () => {
       if (state.t >= state.duration) resetSimulation();
       state.playing = !state.playing;
@@ -2037,7 +2457,7 @@
     });
     window.addEventListener("resize", () => {
       resizeCanvas(els.motionCanvas);
-      resizeCanvas(els.graphCanvas);
+      resizeCanvas(els.fbdCanvas);
       updateAll();
     });
 
@@ -2054,11 +2474,10 @@
       runFor,
       step: stepSimulation,
       snapshot,
-      state
+      state,
+      ui
     };
 
-    resizeCanvas(els.motionCanvas);
-    resizeCanvas(els.graphCanvas);
     switchLab("horizontal");
     requestAnimationFrame(animationLoop);
   </script>
