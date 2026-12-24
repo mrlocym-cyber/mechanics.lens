@@ -1036,6 +1036,7 @@
 
     /* ---------- two boxes and connected objects ---------- */
     function pairModel(kind) {
+      if (kind === "twobox" && state.separated) return separatedTwoBoxModel();
       const m1 = state.m1, m2 = state.m2, g = state.g, F = state.F;
       const N1 = m1 * g, N2 = m2 * g;
       const fs1 = state.muS1 * N1, fs2 = state.muS2 * N2;
@@ -1054,7 +1055,8 @@
           contact = F + fr1;
           fr2 = -contact;
         }
-        return { a: 0, contact, tension: Math.abs(contact), friction: fr1, friction2: fr2, stuck: true, slack: false, N1, N2, fs1, fs2, fk1, fk2 };
+        if (kind === "twobox" && contact < -1e-8) return separatedTwoBoxModel();
+        return { a: 0, contact, tension: Math.abs(contact), friction: fr1, friction2: fr2, stuck: true, slack: false, separated: false, N1, N2, fs1, fs2, fk1, fk2 };
       }
 
       const dir = atRest ? Math.sign(F) || 1 : Math.sign(state.v);
@@ -1064,15 +1066,46 @@
       if (kind === "twobox") {
         // contact on m2 from m1, positive in the positive direction
         const contact = m2 * a - fr2;
-        return { a, contact, tension: 0, friction: fr1, friction2: fr2, stuck: false, slack: false, N1, N2, fs1, fs2, fk1, fk2 };
+        if (contact < -1e-8) return separatedTwoBoxModel();
+        return { a, contact, tension: 0, friction: fr1, friction2: fr2, stuck: false, slack: false, separated: false, N1, N2, fs1, fs2, fk1, fk2 };
       }
       const tension = m2 * a - fr2;
       if (tension < -1e-8) {
         const a1 = (F + fr1) / m1;
-        const a2 = fr2 / m2;
-        return { a: a1, a2, contact: 0, tension: 0, friction: fr1, friction2: fr2, stuck: false, slack: true, N1, N2, fs1, fs2, fk1, fk2 };
+        // Slack: object 2 is no longer tied to object 1, so its friction follows its own motion.
+        let fr2s = 0;
+        if (Math.abs(state.v2) >= REST_EPS) fr2s = -Math.sign(state.v2) * fk2;
+        const a2 = fr2s / m2;
+        return { a: a1, a2, contact: 0, tension: 0, friction: fr1, friction2: fr2s, stuck: false, slack: true, separated: false, N1, N2, fs1, fs2, fk1, fk2 };
       }
-      return { a, contact: 0, tension, friction: fr1, friction2: fr2, stuck: false, slack: false, N1, N2, fs1, fs2, fk1, fk2 };
+      return { a, contact: 0, tension, friction: fr1, friction2: fr2, stuck: false, slack: false, separated: false, N1, N2, fs1, fs2, fk1, fk2 };
+    }
+
+    function separatedTwoBoxModel() {
+      const m1 = state.m1, m2 = state.m2, g = state.g, F = state.F;
+      const N1 = m1 * g, N2 = m2 * g;
+      const fs1 = state.muS1 * N1, fs2 = state.muS2 * N2;
+      const fk1 = state.muK1 * N1, fk2 = state.muK2 * N2;
+      let fr1 = 0, fr2 = 0, a1 = 0, a2 = 0;
+      if (Math.abs(state.v) < REST_EPS) {
+        if (Math.abs(F) <= fs1 + 1e-12) fr1 = -F;
+        else {
+          fr1 = -Math.sign(F) * fk1;
+          a1 = (F + fr1) / m1;
+        }
+      } else {
+        fr1 = -Math.sign(state.v) * fk1;
+        a1 = (F + fr1) / m1;
+      }
+      if (Math.abs(state.v2) >= REST_EPS) {
+        fr2 = -Math.sign(state.v2) * fk2;
+        a2 = fr2 / m2;
+      }
+      return {
+        a: a1, a2, contact: 0, tension: 0, friction: fr1, friction2: fr2,
+        stuck: Math.abs(a1) < 1e-12 && Math.abs(a2) < 1e-12 && Math.abs(state.v) < REST_EPS && Math.abs(state.v2) < REST_EPS,
+        slack: false, separated: true, N1, N2, fs1, fs2, fk1, fk2
+      };
     }
 
     function stepPair(kind, dt) {
@@ -1082,12 +1115,25 @@
         const model = pairModel(kind);
         state.stuck = model.stuck;
         state.a = model.a;
-        state.a2 = model.slack ? model.a2 : model.a;
+        state.a2 = (model.slack || model.separated) ? model.a2 : model.a;
         state.contact = model.contact;
         state.tension = model.tension;
         state.friction = model.friction;
         state.friction2 = model.friction2;
+        state.separated = !!model.separated;
         if (model.stuck) { state.v = 0; state.v2 = 0; remaining = 0; break; }
+
+        if (model.separated) {
+          const n1 = integrateConstA(state.s, state.v, state.a, remaining);
+          const n2 = integrateConstA(state.s2, state.v2, state.a2, remaining);
+          state.s = n1.s; state.v = n1.v; state.s2 = n2.s; state.v2 = n2.v;
+          if (state.s >= state.s2) {
+            state.s = state.s2;
+            state.separated = false;
+          }
+          remaining = 0;
+          break;
+        }
 
         if (!model.slack && Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
           const tStop = -state.v / state.a;
@@ -1389,6 +1435,7 @@
       state.friction = 0;
       state.friction2 = 0;
       state.slipping = false;
+      state.separated = false;
       state.workFriction = 0;
       state.workApplied = 0;
       state.workDrag = 0;
@@ -1436,7 +1483,7 @@
         const model = pairModel(state.lab);
         state.a = model.a; state.stuck = model.stuck; state.contact = model.contact;
         state.tension = model.tension; state.friction = model.friction; state.friction2 = model.friction2;
-        state.a2 = model.slack ? model.a2 : model.a;
+        state.a2 = (model.slack || model.separated) ? model.a2 : model.a;
       } else if (state.lab === "atwood") {
         const model = atwoodModel();
         state.a = model.a; state.tension = model.T; state.a2 = -model.a;
@@ -1713,14 +1760,14 @@
     }
 
     function drawFbdForce(ctx, x, y, force, reference) {
-      const length = fbdLength(force.mag, reference);
+      const length = force.fixedLength || fbdLength(force.mag, reference);
       if (!length) return null;
       const x1 = x + (force.ox || 0);
       const y1 = y + (force.oy || 0);
       const x2 = x1 + force.ux * length;
       const y2 = y1 + force.uy * length;
       drawArrow(ctx, x1, y1, x2, y2, force.color, "");
-      drawFbdLabel(ctx, x2 + 6, y2 - 4, force.main, force.sub);
+      drawFbdLabel(ctx, x2 + 6 + (force.labelOx || 0), y2 - 4 + (force.labelOy || 0), force.main, force.sub);
       return force;
     }
 
@@ -1816,7 +1863,7 @@
         const bottom = [
           { ux: 0, uy: 1, mag: state.m2 * state.g, color: "#dc2626", main: "mg", sub: "" },
           { ux: 0, uy: -1, mag: (state.m1 + state.m2) * state.g, color: "#64748b", main: "R", sub: "" },
-          { ux: 0, uy: 1, mag: model.N, color: "#64748b", main: "N", sub: "", oy: -22 }
+          { ux: 0, uy: 1, mag: model.N, color: "#64748b", main: "N", sub: "", oy: -84, fixedLength: 54, labelOx: 8, labelOy: 10 }
         ];
         if (Math.abs(state.F) > 0.05) bottom.push({ ux: Math.sign(state.F), uy: 0, mag: state.F, color: "#16a34a", main: "F", sub: "" });
         if (Math.abs(model.friction) > 0.05) {
@@ -1837,7 +1884,8 @@
           forces.push({
             ux: Math.sign(f.friction) * upX, uy: Math.sign(f.friction) * upY, mag: f.friction,
             color: "#ea580c", main: "f", sub: f.stuck ? "s" : "k",
-            ox: Math.sin(th) * 18, oy: Math.cos(th) * 18
+            ox: -Math.sin(th) * 28, oy: -Math.cos(th) * 28,
+            labelOx: -Math.sin(th) * 10, labelOy: -Math.cos(th) * 10
           });
         }
         if (Math.abs(state.F) > 0.05) {
