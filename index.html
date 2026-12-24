@@ -250,7 +250,7 @@
     .small { font-size: 0.85rem; color: var(--muted); }
     .tool-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .view-hidden { display: none !important; }
-    #fbdCanvas { height: 280px; }
+    #fbdCanvas { height: 340px; }
     #startScreen {
       min-height: 100vh;
       display: grid;
@@ -1036,11 +1036,29 @@
 
     /* ---------- two boxes and connected objects ---------- */
     function pairModel(kind) {
+      if (kind === "twobox" && state.separated) return separatedTwoBoxModel();
       const m1 = state.m1, m2 = state.m2, g = state.g, F = state.F;
       const N1 = m1 * g, N2 = m2 * g;
       const fs1 = state.muS1 * N1, fs2 = state.muS2 * N2;
       const fk1 = state.muK1 * N1, fk2 = state.muK2 * N2;
       const atRest = Math.abs(state.v) < REST_EPS;
+
+      // A slack object 2 can still be moving after object 1 has stopped.
+      if (kind === "connected" && atRest && Math.abs(state.v2) >= REST_EPS) {
+        let fr1 = 0;
+        let a1 = 0;
+        if (Math.abs(F) <= fs1 + 1e-12) {
+          fr1 = -F;
+        } else {
+          fr1 = -Math.sign(F) * fk1;
+          a1 = (F + fr1) / m1;
+        }
+        const fr2s = -Math.sign(state.v2) * fk2;
+        return {
+          a: a1, a2: fr2s / m2, contact: 0, tension: 0, friction: fr1, friction2: fr2s,
+          stuck: false, slack: true, separated: false, N1, N2, fs1, fs2, fk1, fk2
+        };
+      }
 
       if (atRest && Math.abs(F) <= fs1 + fs2 + 1e-12) {
         let contact = 0;
@@ -1054,7 +1072,8 @@
           contact = F + fr1;
           fr2 = -contact;
         }
-        return { a: 0, contact, tension: Math.abs(contact), friction: fr1, friction2: fr2, stuck: true, slack: false, N1, N2, fs1, fs2, fk1, fk2 };
+        if (kind === "twobox" && contact < -1e-8) return separatedTwoBoxModel();
+        return { a: 0, contact, tension: Math.abs(contact), friction: fr1, friction2: fr2, stuck: true, slack: false, separated: false, N1, N2, fs1, fs2, fk1, fk2 };
       }
 
       const dir = atRest ? Math.sign(F) || 1 : Math.sign(state.v);
@@ -1064,32 +1083,102 @@
       if (kind === "twobox") {
         // contact on m2 from m1, positive in the positive direction
         const contact = m2 * a - fr2;
-        return { a, contact, tension: 0, friction: fr1, friction2: fr2, stuck: false, slack: false, N1, N2, fs1, fs2, fk1, fk2 };
+        if (contact < -1e-8) return separatedTwoBoxModel();
+        return { a, contact, tension: 0, friction: fr1, friction2: fr2, stuck: false, slack: false, separated: false, N1, N2, fs1, fs2, fk1, fk2 };
       }
       const tension = m2 * a - fr2;
       if (tension < -1e-8) {
         const a1 = (F + fr1) / m1;
-        const a2 = fr2 / m2;
-        return { a: a1, a2, contact: 0, tension: 0, friction: fr1, friction2: fr2, stuck: false, slack: true, N1, N2, fs1, fs2, fk1, fk2 };
+        // Slack: object 2 is no longer tied to object 1, so its friction follows its own motion.
+        let fr2s = 0;
+        if (Math.abs(state.v2) >= REST_EPS) fr2s = -Math.sign(state.v2) * fk2;
+        const a2 = fr2s / m2;
+        return { a: a1, a2, contact: 0, tension: 0, friction: fr1, friction2: fr2s, stuck: false, slack: true, separated: false, N1, N2, fs1, fs2, fk1, fk2 };
       }
-      return { a, contact: 0, tension, friction: fr1, friction2: fr2, stuck: false, slack: false, N1, N2, fs1, fs2, fk1, fk2 };
+      return { a, contact: 0, tension, friction: fr1, friction2: fr2, stuck: false, slack: false, separated: false, N1, N2, fs1, fs2, fk1, fk2 };
+    }
+
+    function separatedTwoBoxModel() {
+      const m1 = state.m1, m2 = state.m2, g = state.g, F = state.F;
+      const N1 = m1 * g, N2 = m2 * g;
+      const fs1 = state.muS1 * N1, fs2 = state.muS2 * N2;
+      const fk1 = state.muK1 * N1, fk2 = state.muK2 * N2;
+      let fr1 = 0, fr2 = 0, a1 = 0, a2 = 0;
+      if (Math.abs(state.v) < REST_EPS) {
+        if (Math.abs(F) <= fs1 + 1e-12) fr1 = -F;
+        else {
+          fr1 = -Math.sign(F) * fk1;
+          a1 = (F + fr1) / m1;
+        }
+      } else {
+        fr1 = -Math.sign(state.v) * fk1;
+        a1 = (F + fr1) / m1;
+      }
+      if (Math.abs(state.v2) >= REST_EPS) {
+        fr2 = -Math.sign(state.v2) * fk2;
+        a2 = fr2 / m2;
+      }
+      return {
+        a: a1, a2, contact: 0, tension: 0, friction: fr1, friction2: fr2,
+        stuck: Math.abs(a1) < 1e-12 && Math.abs(a2) < 1e-12 && Math.abs(state.v) < REST_EPS && Math.abs(state.v2) < REST_EPS,
+        slack: false, separated: true, N1, N2, fs1, fs2, fk1, fk2
+      };
     }
 
     function stepPair(kind, dt) {
       let remaining = dt;
       let guard = 0;
-      while (remaining > 1e-10 && guard++ < 8) {
+      while (remaining > 1e-10 && guard++ < 12) {
         const model = pairModel(kind);
         state.stuck = model.stuck;
         state.a = model.a;
-        state.a2 = model.slack ? model.a2 : model.a;
+        state.a2 = (model.slack || model.separated) ? model.a2 : model.a;
         state.contact = model.contact;
         state.tension = model.tension;
         state.friction = model.friction;
         state.friction2 = model.friction2;
+        state.separated = !!model.separated;
         if (model.stuck) { state.v = 0; state.v2 = 0; remaining = 0; break; }
 
-        if (!model.slack && Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
+        if (model.separated || model.slack) {
+          // Independent bodies: kinetic friction must not reverse a body it has brought to rest.
+          let slice = remaining;
+          let stop1 = false;
+          let stop2 = false;
+          if (Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
+            const tStop = -state.v / state.a;
+            if (tStop > 0 && tStop < slice - 1e-12) {
+              slice = tStop;
+              stop1 = true;
+            }
+          }
+          if (Math.abs(state.v2) >= REST_EPS && state.a2 * state.v2 < 0) {
+            const tStop = -state.v2 / state.a2;
+            if (tStop > 0 && tStop < slice - 1e-12) {
+              slice = tStop;
+              stop1 = false;
+              stop2 = true;
+            } else if (tStop > 0 && Math.abs(tStop - slice) <= 1e-12) {
+              stop2 = true;
+            }
+          }
+          const n1 = integrateConstA(state.s, state.v, state.a, slice);
+          const n2 = integrateConstA(state.s2, state.v2, state.a2, slice);
+          state.s = n1.s;
+          state.v = stop1 ? 0 : n1.v;
+          state.s2 = n2.s;
+          state.v2 = stop2 ? 0 : n2.v;
+          if (Math.abs(state.v) < REST_EPS) state.v = 0;
+          if (Math.abs(state.v2) < REST_EPS) state.v2 = 0;
+          if (model.separated && state.s >= state.s2) {
+            state.s = state.s2;
+            state.separated = false;
+          }
+          remaining -= slice;
+          continue;
+        }
+
+        if (Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
           const tStop = -state.v / state.a;
           if (tStop > 0 && tStop < remaining - 1e-12) {
             const n1 = integrateConstA(state.s, state.v, state.a, tStop);
@@ -1102,17 +1191,12 @@
           }
         }
 
-        if (model.slack) {
-          const n1 = integrateConstA(state.s, state.v, state.a, remaining);
-          const n2 = integrateConstA(state.s2, state.v2, state.a2, remaining);
-          state.s = n1.s; state.v = n1.v; state.s2 = n2.s; state.v2 = n2.v;
-        } else {
-          const n1 = integrateConstA(state.s, state.v, state.a, remaining);
-          state.workApplied += state.F * (n1.s - state.s);
-          state.workFriction += (state.friction + state.friction2) * (n1.s - state.s);
-          state.distance += Math.abs(n1.s - state.s);
-          state.s = n1.s; state.s2 = n1.s; state.v = n1.v; state.v2 = n1.v;
-        }
+        const n1 = integrateConstA(state.s, state.v, state.a, remaining);
+        state.workApplied += state.F * (n1.s - state.s);
+        state.workFriction += (state.friction + state.friction2) * (n1.s - state.s);
+        state.distance += Math.abs(n1.s - state.s);
+        state.s = n1.s; state.s2 = n1.s; state.v = n1.v; state.v2 = n1.v;
+        // Only zero both velocities when the two objects are still moving together.
         if (Math.abs(state.v) < REST_EPS) { state.v = 0; state.v2 = 0; }
         remaining = 0;
       }
@@ -1389,6 +1473,7 @@
       state.friction = 0;
       state.friction2 = 0;
       state.slipping = false;
+      state.separated = false;
       state.workFriction = 0;
       state.workApplied = 0;
       state.workDrag = 0;
@@ -1436,7 +1521,7 @@
         const model = pairModel(state.lab);
         state.a = model.a; state.stuck = model.stuck; state.contact = model.contact;
         state.tension = model.tension; state.friction = model.friction; state.friction2 = model.friction2;
-        state.a2 = model.slack ? model.a2 : model.a;
+        state.a2 = (model.slack || model.separated) ? model.a2 : model.a;
       } else if (state.lab === "atwood") {
         const model = atwoodModel();
         state.a = model.a; state.tension = model.T; state.a2 = -model.a;
@@ -1696,6 +1781,169 @@
       }).join("   ");
     }
 
+    function fbdLength(magnitude, reference) {
+      if (Math.abs(magnitude) < 0.05) return 0;
+      return Math.max(26, Math.min(88, 26 + 58 * Math.abs(magnitude) / Math.max(reference, 1)));
+    }
+
+    function drawFbdLabel(ctx, x, y, main, sub) {
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "italic 16px 'Times New Roman', Times, serif";
+      ctx.fillText(main, x, y);
+      if (sub) {
+        const width = ctx.measureText(main).width;
+        ctx.font = "12px 'Times New Roman', Times, serif";
+        ctx.fillText(sub, x + width + 1, y + 5);
+      }
+    }
+
+    function drawFbdForce(ctx, x, y, force, reference) {
+      const length = force.fixedLength || fbdLength(force.mag, reference);
+      if (!length) return null;
+      const x1 = x + (force.ox || 0);
+      const y1 = y + (force.oy || 0);
+      const x2 = x1 + force.ux * length;
+      const y2 = y1 + force.uy * length;
+      drawArrow(ctx, x1, y1, x2, y2, force.color, "");
+      drawFbdLabel(ctx, x2 + 6 + (force.labelOx || 0), y2 - 4 + (force.labelOy || 0), force.main, force.sub);
+      return force;
+    }
+
+    function drawIsolatedBlock(ctx, x, y, angle, text) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = "#2563eb";
+      roundRect(ctx, -34, -22, 68, 44, 8, true, false);
+      ctx.fillStyle = "white";
+      ctx.font = "italic 15px 'Times New Roman', Times, serif";
+      ctx.fillText(text, -10, 5);
+      ctx.restore();
+    }
+
+    function fbdDiagrams() {
+      const diagrams = [];
+      const add = (title, forces, angle = 0, surface = "flat") => diagrams.push({ title, forces, angle, surface });
+      const weight = m => ({ ux: 0, uy: 1, mag: m * state.g, color: "#dc2626", main: "mg", sub: "" });
+
+      if (state.lab === "horizontal" || (state.lab === "air" && state.airMode === "horizontal")) {
+        const air = state.lab === "air";
+        const f = air
+          ? { N: state.m * state.g, friction: 0, stuck: false }
+          : horizontalForces(state.v, state.F, state.m, state.muS, state.muK, state.g);
+        const forces = [weight(state.m), { ux: 0, uy: -1, mag: f.N, color: "#64748b", main: "R", sub: "" }];
+        if (Math.abs(state.F) > 0.05) forces.push({ ux: Math.sign(state.F), uy: 0, mag: state.F, color: "#16a34a", main: "F", sub: "" });
+        if (!air && Math.abs(f.friction) > 0.05) {
+          forces.push({ ux: Math.sign(f.friction), uy: 0, mag: f.friction, color: "#ea580c", main: "f", sub: f.stuck ? "s" : "k", oy: 16 });
+        }
+        if (air && Math.abs(state.v) > 0.05) {
+          forces.push({ ux: -Math.sign(state.v), uy: 0, mag: state.kDrag * state.v, color: "#7c3aed", main: "F", sub: "d" });
+        }
+        add(air ? "Horizontal cart with drag｜有阻力的水平車" : "Horizontal cart｜水平車", forces);
+      } else if (state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")) {
+        const forces = [weight(state.m)];
+        if (state.settled || state.y <= 1e-6) forces.push({ ux: 0, uy: -1, mag: state.m * state.g, color: "#64748b", main: "R", sub: "" });
+        if (state.lab === "air" && Math.abs(state.v) > 0.05 && !state.settled) {
+          forces.push({ ux: 0, uy: state.v < 0 ? -1 : 1, mag: state.kDrag * state.v, color: "#7c3aed", main: "F", sub: "d" });
+        }
+        add(state.lab === "air" ? "Falling object with drag｜有阻力的下跌物件" : "Falling object｜下跌物件", forces, 0, state.settled ? "flat" : "none");
+      } else if (state.lab === "twobox" || state.lab === "connected") {
+        const model = pairModel(state.lab);
+        const view = state.analyse;
+        const frSub1 = model.stuck ? "s" : "k";
+        if (view === "system") {
+          const forces = [weight(state.m1 + state.m2), { ux: 0, uy: -1, mag: model.N1 + model.N2, color: "#64748b", main: "R", sub: "" }];
+          if (Math.abs(state.F) > 0.05) forces.push({ ux: Math.sign(state.F), uy: 0, mag: state.F, color: "#16a34a", main: "F", sub: "" });
+          const friction = model.friction + model.friction2;
+          if (Math.abs(friction) > 0.05) forces.push({ ux: Math.sign(friction), uy: 0, mag: friction, color: "#ea580c", main: "f", sub: frSub1 });
+          add("Whole system｜整體", forces);
+        } else if (view === "m2") {
+          const forces = [weight(state.m2), { ux: 0, uy: -1, mag: model.N2, color: "#64748b", main: "R", sub: "" }];
+          if (state.lab === "twobox" && Math.abs(model.contact) > 0.05) {
+            forces.push({ ux: Math.sign(model.contact), uy: 0, mag: model.contact, color: "#7c3aed", main: "N", sub: "", oy: -14 });
+          }
+          if (state.lab === "connected" && model.tension > 0.05) {
+            forces.push({ ux: 1, uy: 0, mag: model.tension, color: "#7c3aed", main: "T", sub: "" });
+          }
+          if (Math.abs(model.friction2) > 0.05) forces.push({ ux: Math.sign(model.friction2), uy: 0, mag: model.friction2, color: "#ea580c", main: "f", sub: frSub1, oy: 16 });
+          add("Object 2｜物體 2", forces);
+        } else {
+          const forces = [weight(state.m1), { ux: 0, uy: -1, mag: model.N1, color: "#64748b", main: "R", sub: "" }];
+          if (Math.abs(state.F) > 0.05) forces.push({ ux: Math.sign(state.F), uy: 0, mag: state.F, color: "#16a34a", main: "F", sub: "" });
+          if (state.lab === "twobox" && Math.abs(model.contact) > 0.05) {
+            forces.push({ ux: -Math.sign(model.contact), uy: 0, mag: model.contact, color: "#7c3aed", main: "N", sub: "", oy: -14 });
+          }
+          if (state.lab === "connected" && model.tension > 0.05) {
+            forces.push({ ux: -1, uy: 0, mag: model.tension, color: "#7c3aed", main: "T", sub: "" });
+          }
+          if (Math.abs(model.friction) > 0.05) forces.push({ ux: Math.sign(model.friction), uy: 0, mag: model.friction, color: "#ea580c", main: "f", sub: frSub1, oy: 16 });
+          add("Object 1｜物體 1", forces);
+        }
+      } else if (state.lab === "atwood") {
+        const model = atwoodModel();
+        add("Object 1｜物體 1", [
+          { ux: 0, uy: 1, mag: state.m1 * state.g, color: "#dc2626", main: "mg", sub: "" },
+          { ux: 0, uy: -1, mag: model.T, color: "#7c3aed", main: "T", sub: "" }
+        ], 0, "none");
+        add("Object 2｜物體 2", [
+          { ux: 0, uy: 1, mag: state.m2 * state.g, color: "#dc2626", main: "mg", sub: "" },
+          { ux: 0, uy: -1, mag: model.T, color: "#7c3aed", main: "T", sub: "" }
+        ], 0, "none");
+      } else if (state.lab === "stacked") {
+        const model = stackedModel();
+        const top = [
+          { ux: 0, uy: 1, mag: state.m1 * state.g, color: "#dc2626", main: "mg", sub: "" },
+          { ux: 0, uy: -1, mag: model.N, color: "#64748b", main: "R", sub: "" }
+        ];
+        if (Math.abs(model.friction) > 0.05) {
+          top.push({ ux: Math.sign(model.friction), uy: 0, mag: model.friction, color: "#ea580c", main: "f", sub: model.slipping ? "k" : "s", oy: 16 });
+        }
+        const bottom = [
+          { ux: 0, uy: 1, mag: state.m2 * state.g, color: "#dc2626", main: "mg", sub: "" },
+          { ux: 0, uy: -1, mag: (state.m1 + state.m2) * state.g, color: "#64748b", main: "R", sub: "" },
+          { ux: 0, uy: 1, mag: model.N, color: "#64748b", main: "N", sub: "", ox: 26, oy: -84, fixedLength: 54, labelOx: 10, labelOy: 8 }
+        ];
+        if (Math.abs(state.F) > 0.05) bottom.push({ ux: Math.sign(state.F), uy: 0, mag: state.F, color: "#16a34a", main: "F", sub: "" });
+        if (Math.abs(model.friction) > 0.05) {
+          bottom.push({ ux: -Math.sign(model.friction), uy: 0, mag: model.friction, color: "#ea580c", main: "f", sub: model.slipping ? "k" : "s", oy: -16 });
+        }
+        add("Top block｜上面木塊", top);
+        add("Bottom block｜下面木塊", bottom);
+      } else if (state.lab === "incline") {
+        const th = rad(state.theta);
+        const f = inclineForces();
+        const upX = Math.cos(th), upY = -Math.sin(th);
+        const nX = -Math.sin(th), nY = -Math.cos(th);
+        const forces = [
+          { ux: 0, uy: 1, mag: state.m * state.g, color: "#dc2626", main: "mg", sub: "" },
+          { ux: nX, uy: nY, mag: f.N, color: "#64748b", main: "R", sub: "" }
+        ];
+        if (Math.abs(f.friction) > 0.05) {
+          forces.push({
+            ux: Math.sign(f.friction) * upX, uy: Math.sign(f.friction) * upY, mag: f.friction,
+            color: "#ea580c", main: "f", sub: f.stuck ? "s" : "k",
+            ox: -Math.sin(th) * 28, oy: -Math.cos(th) * 28,
+            labelOx: -Math.sin(th) * 10, labelOy: -Math.cos(th) * 10
+          });
+        }
+        if (Math.abs(state.F) > 0.05) {
+          forces.push({ ux: Math.sign(state.F) * upX, uy: Math.sign(state.F) * upY, mag: state.F, color: "#16a34a", main: "F", sub: "" });
+        }
+        add("Block on incline｜斜面上的木塊", forces, -th, "slope");
+      } else if (state.lab === "collision") {
+        const contact = Math.abs(collisionForceAt(state.t));
+        const left = [weight(state.m1), { ux: 0, uy: -1, mag: state.m1 * state.g, color: "#64748b", main: "R", sub: "" }];
+        const right = [weight(state.m2), { ux: 0, uy: -1, mag: state.m2 * state.g, color: "#64748b", main: "R", sub: "" }];
+        if (contact > 0.05) {
+          left.push({ ux: -1, uy: 0, mag: contact, color: "#7c3aed", main: "F", sub: "" });
+          right.push({ ux: 1, uy: 0, mag: contact, color: "#7c3aed", main: "F", sub: "" });
+        }
+        add("Cart 1｜車 1", left);
+        add("Cart 2｜車 2", right);
+      }
+      return diagrams;
+    }
+
     function drawFbd() {
       if (!els.fbdCanvas || els.fbdPanel.classList.contains("view-hidden")) return;
       const canvas = els.fbdCanvas;
@@ -1703,47 +1951,36 @@
       const rect = canvas.getBoundingClientRect();
       const w = rect.width, h = rect.height;
       ctx.clearRect(0, 0, w, h);
-      const cx = w * 0.5, cy = h * 0.52;
-      ctx.fillStyle = "#2563eb";
-      roundRect(ctx, cx - 36, cy - 24, 72, 48, 8, true, false);
-
-      function arrow(dx, dy, color, text) {
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-        drawArrow(ctx, cx, cy, cx + dx, cy + dy, color, text);
-      }
-
-      if (state.lab === "horizontal" || (state.lab === "air" && state.airMode === "horizontal")) {
-        const f = horizontalForces(state.v, state.F, state.m, state.muS, state.muK, state.g);
-        arrow(0, 70, "#16a34a", "mg");
-        arrow(0, -70, "#64748b", "R");
-        if (Math.abs(state.F) > 0.05) arrow(Math.sign(state.F) * 80, 0, "#16a34a", "F");
-        if (Math.abs(f.friction) > 0.05) arrow(Math.sign(f.friction) * 70, -18, "#dc2626", f.stuck ? "fs" : "fk");
-        if (state.lab === "air" && Math.abs(state.v) > 0.05) arrow(-Math.sign(state.v) * 64, 18, "#ea580c", "Fd");
-      } else if (state.lab === "vertical" || (state.lab === "air" && state.airMode === "vertical")) {
-        arrow(0, 78, "#dc2626", "mg");
-        if (state.lab === "air" && Math.abs(state.v) > 0.05) arrow(0, state.v < 0 ? -64 : 64, "#ea580c", "Fd");
-      } else if (state.lab === "twobox" || state.lab === "connected") {
-        arrow(70, 0, "#16a34a", "F");
-        if (state.lab === "connected") arrow(-64, 0, "#7c3aed", "T");
-        else arrow(-64, 0, "#7c3aed", "contact");
-        label(ctx, "Shown for the pulled or pushed object. Use Object 1 / 2 to isolate. 圖示受力物件，可用物體 1 / 2 隔離。", 16, h - 16);
-      } else if (state.lab === "atwood") {
-        arrow(0, -70, "#7c3aed", "T");
-        arrow(0, 70, "#dc2626", "m1 g");
-      } else if (state.lab === "stacked") {
-        arrow(Math.sign(state.friction || 1) * 70, 0, "#dc2626", "f");
-        arrow(0, 64, "#16a34a", "m1 g");
-        arrow(0, -64, "#64748b", "R");
-      } else if (state.lab === "incline") {
-        const th = rad(state.theta);
-        arrow(0, 74, "#16a34a", "mg");
-        arrow(70 * Math.sin(th), -70 * Math.cos(th), "#64748b", "R");
-        if (Math.abs(state.friction) > 0.05) arrow(Math.sign(state.friction) * 64 * Math.cos(th), -Math.sign(state.friction) * 64 * Math.sin(th), "#dc2626", "f");
-        if (Math.abs(state.F) > 0.05) arrow(Math.sign(state.F) * 72 * Math.cos(th), -Math.sign(state.F) * 72 * Math.sin(th), "#2563eb", "F");
-      } else if (state.lab === "collision") {
-        label(ctx, state.collided ? "Collision impulse acts during the short contact. 碰撞衝量在短暫接觸期間作用。" : "Smooth track: no horizontal force before contact. 光滑軌道：接觸前無水平力。", 16, 28);
-      }
-      label(ctx, "Free-body diagram uses the same forces as the simulation. 隔離體圖使用與模擬相同的力。", 16, h - 16);
+      const diagrams = fbdDiagrams();
+      const slot = w / Math.max(diagrams.length, 1);
+      diagrams.forEach((diagram, index) => {
+        const cx = slot * index + slot / 2;
+        const cy = h * 0.55;
+        if (diagram.surface === "flat") {
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - 70, cy + 28);
+          ctx.lineTo(cx + 70, cy + 28);
+          ctx.stroke();
+        } else if (diagram.surface === "slope") {
+          const th = -diagram.angle;
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - 78 * Math.cos(th), cy + 26 + 78 * Math.sin(th));
+          ctx.lineTo(cx + 78 * Math.cos(th), cy + 26 - 78 * Math.sin(th));
+          ctx.stroke();
+        }
+        drawIsolatedBlock(ctx, cx, cy, diagram.angle, diagrams.length > 1 ? String(index + 1) : "m");
+        const reference = Math.max(...diagram.forces.map(force => Math.abs(force.mag)), 1);
+        diagram.forces.forEach(force => {
+          drawFbdForce(ctx, cx, cy, force, reference);
+        });
+        ctx.fillStyle = "#334155";
+        ctx.font = "14px 'Times New Roman', Times, serif";
+        ctx.fillText(diagram.title, slot * index + 12, 22);
+      });
     }
 
     function drawHorizontal(ctx, w, h) {
@@ -2444,7 +2681,7 @@
     els.rotateAxesBtn.addEventListener("click", () => { state.rotatedAxes = !state.rotatedAxes; updateAll(); });
     els.wrongResolveBtn.addEventListener("click", () => { state.wrongResolve = !state.wrongResolve; updateAll(); });
     document.querySelectorAll(".analyse-btn").forEach(btn => {
-      btn.addEventListener("click", () => { state.analyse = btn.dataset.view; updateEquations(); });
+      btn.addEventListener("click", () => { state.analyse = btn.dataset.view; updateEquations(); updateAll(); });
     });
     document.querySelectorAll(".tab").forEach(tab => {
       tab.addEventListener("click", () => {
@@ -2475,7 +2712,8 @@
       step: stepSimulation,
       snapshot,
       state,
-      ui
+      ui,
+      fbdDiagrams
     };
 
     switchLab("horizontal");
