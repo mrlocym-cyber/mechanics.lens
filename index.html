@@ -1043,6 +1043,23 @@
       const fk1 = state.muK1 * N1, fk2 = state.muK2 * N2;
       const atRest = Math.abs(state.v) < REST_EPS;
 
+      // A slack object 2 can still be moving after object 1 has stopped.
+      if (kind === "connected" && atRest && Math.abs(state.v2) >= REST_EPS) {
+        let fr1 = 0;
+        let a1 = 0;
+        if (Math.abs(F) <= fs1 + 1e-12) {
+          fr1 = -F;
+        } else {
+          fr1 = -Math.sign(F) * fk1;
+          a1 = (F + fr1) / m1;
+        }
+        const fr2s = -Math.sign(state.v2) * fk2;
+        return {
+          a: a1, a2: fr2s / m2, contact: 0, tension: 0, friction: fr1, friction2: fr2s,
+          stuck: false, slack: true, separated: false, N1, N2, fs1, fs2, fk1, fk2
+        };
+      }
+
       if (atRest && Math.abs(F) <= fs1 + fs2 + 1e-12) {
         let contact = 0;
         let fr1 = 0, fr2 = 0;
@@ -1111,7 +1128,7 @@
     function stepPair(kind, dt) {
       let remaining = dt;
       let guard = 0;
-      while (remaining > 1e-10 && guard++ < 8) {
+      while (remaining > 1e-10 && guard++ < 12) {
         const model = pairModel(kind);
         state.stuck = model.stuck;
         state.a = model.a;
@@ -1123,19 +1140,45 @@
         state.separated = !!model.separated;
         if (model.stuck) { state.v = 0; state.v2 = 0; remaining = 0; break; }
 
-        if (model.separated) {
-          const n1 = integrateConstA(state.s, state.v, state.a, remaining);
-          const n2 = integrateConstA(state.s2, state.v2, state.a2, remaining);
-          state.s = n1.s; state.v = n1.v; state.s2 = n2.s; state.v2 = n2.v;
-          if (state.s >= state.s2) {
+        if (model.separated || model.slack) {
+          // Independent bodies: kinetic friction must not reverse a body it has brought to rest.
+          let slice = remaining;
+          let stop1 = false;
+          let stop2 = false;
+          if (Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
+            const tStop = -state.v / state.a;
+            if (tStop > 0 && tStop < slice - 1e-12) {
+              slice = tStop;
+              stop1 = true;
+            }
+          }
+          if (Math.abs(state.v2) >= REST_EPS && state.a2 * state.v2 < 0) {
+            const tStop = -state.v2 / state.a2;
+            if (tStop > 0 && tStop < slice - 1e-12) {
+              slice = tStop;
+              stop1 = false;
+              stop2 = true;
+            } else if (tStop > 0 && Math.abs(tStop - slice) <= 1e-12) {
+              stop2 = true;
+            }
+          }
+          const n1 = integrateConstA(state.s, state.v, state.a, slice);
+          const n2 = integrateConstA(state.s2, state.v2, state.a2, slice);
+          state.s = n1.s;
+          state.v = stop1 ? 0 : n1.v;
+          state.s2 = n2.s;
+          state.v2 = stop2 ? 0 : n2.v;
+          if (Math.abs(state.v) < REST_EPS) state.v = 0;
+          if (Math.abs(state.v2) < REST_EPS) state.v2 = 0;
+          if (model.separated && state.s >= state.s2) {
             state.s = state.s2;
             state.separated = false;
           }
-          remaining = 0;
-          break;
+          remaining -= slice;
+          continue;
         }
 
-        if (!model.slack && Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
+        if (Math.abs(state.v) >= REST_EPS && state.a * state.v < 0) {
           const tStop = -state.v / state.a;
           if (tStop > 0 && tStop < remaining - 1e-12) {
             const n1 = integrateConstA(state.s, state.v, state.a, tStop);
@@ -1148,17 +1191,12 @@
           }
         }
 
-        if (model.slack) {
-          const n1 = integrateConstA(state.s, state.v, state.a, remaining);
-          const n2 = integrateConstA(state.s2, state.v2, state.a2, remaining);
-          state.s = n1.s; state.v = n1.v; state.s2 = n2.s; state.v2 = n2.v;
-        } else {
-          const n1 = integrateConstA(state.s, state.v, state.a, remaining);
-          state.workApplied += state.F * (n1.s - state.s);
-          state.workFriction += (state.friction + state.friction2) * (n1.s - state.s);
-          state.distance += Math.abs(n1.s - state.s);
-          state.s = n1.s; state.s2 = n1.s; state.v = n1.v; state.v2 = n1.v;
-        }
+        const n1 = integrateConstA(state.s, state.v, state.a, remaining);
+        state.workApplied += state.F * (n1.s - state.s);
+        state.workFriction += (state.friction + state.friction2) * (n1.s - state.s);
+        state.distance += Math.abs(n1.s - state.s);
+        state.s = n1.s; state.s2 = n1.s; state.v = n1.v; state.v2 = n1.v;
+        // Only zero both velocities when the two objects are still moving together.
         if (Math.abs(state.v) < REST_EPS) { state.v = 0; state.v2 = 0; }
         remaining = 0;
       }
@@ -1863,7 +1901,7 @@
         const bottom = [
           { ux: 0, uy: 1, mag: state.m2 * state.g, color: "#dc2626", main: "mg", sub: "" },
           { ux: 0, uy: -1, mag: (state.m1 + state.m2) * state.g, color: "#64748b", main: "R", sub: "" },
-          { ux: 0, uy: 1, mag: model.N, color: "#64748b", main: "N", sub: "", oy: -84, fixedLength: 54, labelOx: 8, labelOy: 10 }
+          { ux: 0, uy: 1, mag: model.N, color: "#64748b", main: "N", sub: "", ox: 26, oy: -84, fixedLength: 54, labelOx: 10, labelOy: 8 }
         ];
         if (Math.abs(state.F) > 0.05) bottom.push({ ux: Math.sign(state.F), uy: 0, mag: state.F, color: "#16a34a", main: "F", sub: "" });
         if (Math.abs(model.friction) > 0.05) {
